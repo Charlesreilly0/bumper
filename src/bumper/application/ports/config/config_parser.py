@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Protocol
 
-from bumper.domain.pyproject_toml import PyProjectToml
+from bumper.domain.config.pyproject_toml import PyProjectToml
 
 
 class ConfigParser(Protocol):

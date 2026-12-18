@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, Self
 
-from bumper.domain.version import Version
+from bumper.domain.versioning.version import Version
 
 # Semantic Versioning (https://semver.org), with suffixes limited to the ones
 # Python packaging (PEP 440) also accepts.

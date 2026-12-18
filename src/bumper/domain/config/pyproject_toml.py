@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from bumper.domain.config_file import ConfigFile
+from bumper.domain.config.config_file import ConfigFile
 
 
 @dataclass

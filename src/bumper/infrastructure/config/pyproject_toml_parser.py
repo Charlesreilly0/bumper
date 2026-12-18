@@ -2,7 +2,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from bumper.domain.pyproject_toml import PyProjectToml
+from bumper.domain.config.pyproject_toml import PyProjectToml
 
 # The version line inside the [project] table, before the next table starts.
 _PROJECT_VERSION = re.compile(

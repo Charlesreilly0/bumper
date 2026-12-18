@@ -3,15 +3,15 @@ import unittest
 from pathlib import Path
 
 from bumper.application.use_cases.bump_version import BumpVersion
-from bumper.domain.semver import (
+from bumper.domain.versioning.semver import (
     Build,
     PreRelease,
     SemVer,
     SemVerPart,
     VersionCore,
 )
-from bumper.infrastructure.file_config_store import FileConfigStore
-from bumper.infrastructure.pyproject_toml_parser import PyProjectTomlParser
+from bumper.infrastructure.config.file_config_store import FileConfigStore
+from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
 
 PYPROJECT = """[tool.other]
 version = "9.9.9"

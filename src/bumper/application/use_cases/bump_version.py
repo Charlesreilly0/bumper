@@ -1,10 +1,10 @@
 from enum import StrEnum
 from pathlib import Path
 
-from bumper.application.ports.config_loader import ConfigLoader
-from bumper.application.ports.config_parser import ConfigParser
-from bumper.application.ports.config_writer import ConfigWriter
-from bumper.domain.version import Version
+from bumper.application.ports.config.config_loader import ConfigLoader
+from bumper.application.ports.config.config_parser import ConfigParser
+from bumper.application.ports.config.config_writer import ConfigWriter
+from bumper.domain.versioning.version import Version
 
 
 class BumpVersion[PartT: StrEnum]:
