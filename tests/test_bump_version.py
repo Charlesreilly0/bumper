@@ -75,6 +75,37 @@ class SemVerTest(unittest.TestCase):
             bumped = SemVer.parse(text).bump(SemVerPart(part))
             self.assertEqual(str(bumped), result, (text, part))
 
+    def test_bump_suffixes(self):
+        cases = (
+            ("1.2.3-rc.1", "rc", "1.2.3-rc.2"),
+            ("1.2.3-rc", "rc", "1.2.3-rc.1"),
+            ("1.2.3-b2", "beta", "1.2.3-b3"),
+            ("1.2.3-alpha.4", "beta", "1.2.3-beta.1"),
+            ("1.2.3-rc.1+build.5", "rc", "1.2.3-rc.2"),
+            ("1.2.3-rc.2", "stable", "1.2.3"),
+            ("1.2.3", "minor rc", "1.3.0-rc.1"),
+            ("1.2.3-rc.2", "major beta", "2.0.0-beta.1"),
+            ("1.2.3", "build", "1.2.3+build.1"),
+            ("1.2.3-rc.1+build.09", "build", "1.2.3-rc.1+build.10"),
+        )
+        for text, parts, result in cases:
+            bumped = SemVer.parse(text).bump(*map(SemVerPart, parts.split()))
+            self.assertEqual(str(bumped), result, (text, parts))
+
+    def test_rejects_impossible_bumps(self):
+        cases = (
+            ("1.2.3", ""),
+            ("1.2.3", "rc"),
+            ("1.2.3", "stable"),
+            ("1.2.3-rc.1", "beta"),
+            ("1.2.3-dev.1", "alpha"),
+            ("1.3.0-rc.2", "minor rc"),
+            ("1.2.3+abc", "build"),
+        )
+        for text, parts in cases:
+            with self.assertRaises(ValueError, msg=(text, parts)):
+                SemVer.parse(text).bump(*map(SemVerPart, parts.split()))
+
     def test_rejects_unsupported_format(self):
         for text in (
             "1.2",
