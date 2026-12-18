@@ -12,7 +12,7 @@ class Version[PartT: StrEnum](Protocol):
         """Raise ValueError if text is not in this format."""
 
     @abstractmethod
-    def bump(self, part: PartT) -> Self:
+    def bump(self, *parts: PartT) -> Self:
         """Return the next version, leaving this one unchanged."""
 
     @abstractmethod
