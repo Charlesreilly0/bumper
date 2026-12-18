@@ -1,9 +1,6 @@
-import os
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
-from unittest import mock
+
+from git_repo import GitRepoTestCase
 
 from bumper.application.use_cases.determine_version import DetermineVersion
 from bumper.domain.release.conventional_commit import ConventionalCommit
@@ -23,31 +20,10 @@ class ConventionalCommitTest(unittest.TestCase):
             self.assertIsNone(ConventionalCommit.parse(message), message)
 
 
-class DetermineVersionTest(unittest.TestCase):
+class DetermineVersionTest(GitRepoTestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.repo = Path(directory.name)
-        # Keep the developer's own git config, such as signing, out of the test.
-        isolated = {
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_AUTHOR_NAME": "Test",
-            "GIT_AUTHOR_EMAIL": "test@example.com",
-            "GIT_COMMITTER_NAME": "Test",
-            "GIT_COMMITTER_EMAIL": "test@example.com",
-        }
-        patcher = mock.patch.dict(os.environ, isolated)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        self.git("init", "--quiet")
+        super().setUp()
         self.determine = DetermineVersion(GitCliHistory(), SemVerReleasePolicy())
-
-    def git(self, *args):
-        subprocess.run(["git", "-C", str(self.repo), *args], check=True)
-
-    def commit(self, message):
-        self.git("commit", "--quiet", "--allow-empty", "-m", message)
 
     def version(self):
         return str(self.determine.execute(self.repo))
