@@ -18,6 +18,12 @@ class SemVerReleasePolicy(ReleasePolicy[SemVer]):
     def initial_version(self) -> SemVer:
         return SemVer(VersionCore(0, 0, 0))
 
+    def parse_version(self, text: str) -> SemVer:
+        return SemVer.parse(text)
+
+    def is_older(self, version: SemVer, other: SemVer) -> bool:
+        return _order(version) < _order(other)
+
     def latest_release(self, tags: Iterable[str]) -> tuple[str, SemVer] | None:
         releases = []
         for tag in tags:
@@ -44,5 +50,8 @@ class SemVerReleasePolicy(ReleasePolicy[SemVer]):
         return current.bump(part)
 
 
-def _order(version: SemVer) -> tuple[int, int, int]:
-    return version.core.major, version.core.minor, version.core.patch
+def _order(version: SemVer) -> tuple[int, int, int, bool]:
+    # A pre-release comes before its release. Pre-releases of the same version
+    # are not ordered, because releases are never pre-releases.
+    core = version.core
+    return core.major, core.minor, core.patch, version.prerelease is None

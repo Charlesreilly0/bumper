@@ -15,6 +15,14 @@ class ReleasePolicy[VersionT: Version](Protocol):
         """The version to start from when nothing has been released."""
 
     @abstractmethod
+    def parse_version(self, text: str) -> VersionT:
+        """Raise ValueError if text is not a version this policy understands."""
+
+    @abstractmethod
+    def is_older(self, version: VersionT, other: VersionT) -> bool:
+        """Return True if version comes before other."""
+
+    @abstractmethod
     def latest_release(self, tags: Iterable[str]) -> tuple[str, VersionT] | None:
         """Return the tag and version of the newest release, if there is one."""
 
