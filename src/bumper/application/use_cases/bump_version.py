@@ -20,9 +20,9 @@ class BumpVersion[PartT: StrEnum]:
         self._writer = writer
         self._version_type = version_type
 
-    def execute(self, path: Path, part: PartT) -> Version[PartT]:
+    def execute(self, path: Path, *parts: PartT) -> Version[PartT]:
         raw_cfg = self._loader.load(path)
         current = self._version_type.parse(self._parser.parse(raw_cfg, path).version)
-        new = current.bump(part)
+        new = current.bump(*parts)
         self._writer.write(path, self._parser.with_version(raw_cfg, str(new)))
         return new
