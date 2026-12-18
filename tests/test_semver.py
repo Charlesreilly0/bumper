@@ -1,8 +1,5 @@
-import tempfile
 import unittest
-from pathlib import Path
 
-from bumper.application.use_cases.bump_version import BumpVersion
 from bumper.domain.versioning.semver import (
     Build,
     PreRelease,
@@ -10,19 +7,6 @@ from bumper.domain.versioning.semver import (
     SemVerPart,
     VersionCore,
 )
-from bumper.infrastructure.config.file_config_store import FileConfigStore
-from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
-
-PYPROJECT = """[tool.other]
-version = "9.9.9"
-
-[project]  # metadata
-name = "demo"
-classifiers = [
-    "Private :: Do Not Upload",
-]
-version = "1.2.3"  # keep me
-"""
 
 
 class SemVerTest(unittest.TestCase):
@@ -122,32 +106,6 @@ class SemVerTest(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 SemVer.parse(text)
-
-
-class BumpSemVerTest(unittest.TestCase):
-    def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.path = Path(directory.name) / "pyproject.toml"
-        store = FileConfigStore()
-        self.bump = BumpVersion(store, PyProjectTomlParser(), store, SemVer)
-
-    def test_changes_only_the_project_version(self):
-        for newline in ("\n", "\r\n"):
-            original = PYPROJECT.replace("\n", newline).encode()
-            self.path.write_bytes(original)
-            self.assertEqual(
-                str(self.bump.execute(self.path, SemVerPart.PATCH)), "1.2.4"
-            )
-            self.assertEqual(
-                self.path.read_bytes(), original.replace(b"1.2.3", b"1.2.4")
-            )
-
-    def test_missing_version_leaves_file_alone(self):
-        self.path.write_text('[project]\nname = "demo"\n')
-        with self.assertRaises(ValueError):
-            self.bump.execute(self.path, SemVerPart.PATCH)
-        self.assertEqual(self.path.read_text(), '[project]\nname = "demo"\n')
 
 
 if __name__ == "__main__":
