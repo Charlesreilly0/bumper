@@ -55,15 +55,15 @@ def test_release_commits_the_changelog(
 
 
 @pytest.mark.parametrize(
-    ("remote", "setting", "repository"),
+    ("remote", "setting", "pages"),
     [
         (None, None, None),
-        ("git@github.com:o/r.git", None, "o/r"),
-        (None, "https://github.com/a/b", "a/b"),
-        ("git@github.com:o/r.git", "https://github.com/a/b", "a/b"),
-        ("git@github.com:o/r.git", "https://gitlab.com/a/b", None),
+        ("git@github.com:o/r.git", None, "github.com/o/r/pull"),
+        (None, "https://github.com/a/b", "github.com/a/b/pull"),
+        ("git@github.com:o/r.git", "https://github.com/a/b", "github.com/a/b/pull"),
+        ("git@github.com:o/r.git", "https://git.example.com/a/b", None),
     ],
-    ids=["neither", "remote", "pyproject", "pyproject-wins", "not-github"],
+    ids=["neither", "remote", "pyproject", "pyproject-wins", "unknown-host"],
 )
 def test_changelog_links_to_the_repository(
     repo: GitRepo,
@@ -71,7 +71,7 @@ def test_changelog_links_to_the_repository(
     write_pyproject: WritePyproject,
     remote: str | None,
     setting: str | None,
-    repository: str | None,
+    pages: str | None,
 ) -> None:
     config = write_pyproject("0.0.0")
     if setting:
@@ -84,7 +84,7 @@ def test_changelog_links_to_the_repository(
 
     assert run_cli("release")[0] == 0
 
-    link = f"([#7](https://github.com/{repository}/pull/7))" if repository else "(#7)"
+    link = f"([#7](https://{pages}/7))" if pages else "(#7)"
     assert f"- b {link}\n" in (repo.path / "CHANGELOG.md").read_text()
 
 

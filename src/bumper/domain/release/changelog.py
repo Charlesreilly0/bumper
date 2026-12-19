@@ -2,38 +2,25 @@ import re
 from collections.abc import Sequence
 from datetime import date
 
+from bumper.domain.hosting.repository_host import RepositoryHost
 from bumper.domain.release.conventional_commit import ConventionalCommit
 
 _TITLE = "# Changelog"
 # The heading of an earlier version, such as "## 1.2.0" or "## [v1.2.0]".
 _VERSION_HEADING = re.compile(r"^## \[?v?\d", re.MULTILINE)
-# GitHub adds "(#12)" to the title of a squashed pull request.
-_PULL_REQUEST = re.compile(r"\(#(\d+)\)")
-# Only GitHub, as other hosts address pull requests differently.
-_GITHUB_ADDRESS = re.compile(
-    r"(?:https://(?:[^@/]*@)?|ssh://git@|git@)github\.com[:/]"
-    r"(?P<path>[\w.-]+/[\w.-]+?)(?:\.git)?/?"
-)
 _BREAKING = "Breaking changes"
 _HEADINGS = {"feat": "Features", "fix": "Fixes", "perf": "Performance"}
-
-
-def github_url(address: str) -> str | None:
-    """Return the browser address of a GitHub repository, or None for others."""
-    match = _GITHUB_ADDRESS.fullmatch(address)
-    # Rebuilt from the path alone, as an address can hold an access token.
-    return f"https://github.com/{match['path']}" if match else None
 
 
 def changelog_section(
     version: str,
     released: date,
     commits: Sequence[ConventionalCommit],
-    repository_url: str | None = None,
+    host: RepositoryHost | None = None,
 ) -> str:
     """Describe one release, listing only the changes that affect users.
 
-    Pull request numbers become links if the repository's address is given.
+    References to pull requests become links if the host is given.
     """
     groups: dict[str, list[str]] = {
         heading: [] for heading in (_BREAKING, *_HEADINGS.values())
@@ -41,7 +28,7 @@ def changelog_section(
     for commit in commits:
         heading = _BREAKING if commit.breaking else _HEADINGS.get(commit.type)
         if heading:
-            groups[heading].append(_entry(commit, repository_url))
+            groups[heading].append(_entry(commit, host))
 
     blocks = [f"## {version} ({released.isoformat()})"]
     for heading, entries in groups.items():
@@ -50,12 +37,11 @@ def changelog_section(
     return "\n\n".join(blocks) + "\n"
 
 
-def _entry(commit: ConventionalCommit, repository_url: str | None) -> str:
+def _entry(commit: ConventionalCommit, host: RepositoryHost | None) -> str:
     scope = f"**{commit.scope}:** " if commit.scope else ""
     description = commit.description
-    if repository_url:
-        link = rf"([#\1]({repository_url}/pull/\1))"
-        description = _PULL_REQUEST.sub(link, description)
+    if host:
+        description = host.link_references(description)
 
     entry = f"- {scope}{description}"
     if commit.breaking_note:

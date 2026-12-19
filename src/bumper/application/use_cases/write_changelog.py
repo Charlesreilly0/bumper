@@ -8,7 +8,8 @@ from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.config_writer import ConfigWriter
 from bumper.application.ports.release.git_history import GitHistory
 from bumper.application.use_cases.apply_version import AppliedVersion
-from bumper.domain.release.changelog import add_section, changelog_section, github_url
+from bumper.domain.hosting.repository_host_factory import repository_host
+from bumper.domain.release.changelog import add_section, changelog_section
 from bumper.domain.versioning.version import Version
 
 CHANGELOG = "CHANGELOG.md"
@@ -47,6 +48,6 @@ class WriteChangelog:
             str(release.current),
             self._today(),
             release.commits,
-            github_url(address) if address else None,
+            repository_host(address) if address else None,
         )
         self._writer.write(path, add_section(changelog, section))

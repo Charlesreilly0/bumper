@@ -84,8 +84,16 @@ All commands accept `--repo PATH` to work on a project in another folder.
 Each release adds a section to the top of `CHANGELOG.md`, listing breaking changes,
 features, fixes and performance changes. Other types, such as `docs:`, are left out.
 
-The text of a `BREAKING CHANGE:` footer appears under its entry. On GitHub, pull
-request numbers such as `(#12)` link to the pull request.
+The text of a `BREAKING CHANGE:` footer appears under its entry. References at the
+end of a title become links:
+
+| Host | Links |
+|---|---|
+| github.com | `(#12)` |
+| gitlab.com | `(!12)` merge requests and `(#12)` issues |
+| bitbucket.org | `(pull request #12)` |
+
+Self-hosted servers are not recognised, so their references stay as plain text.
 
 The repository's address is read from `pyproject.toml`, or else from the `origin`
 remote:

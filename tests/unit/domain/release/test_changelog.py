@@ -2,11 +2,9 @@ from datetime import date
 
 import pytest
 
-from bumper.domain.release.changelog import (
-    add_section,
-    changelog_section,
-    github_url,
-)
+from bumper.domain.hosting.github import GitHub
+from bumper.domain.hosting.repository_host import RepositoryHost
+from bumper.domain.release.changelog import add_section, changelog_section
 from bumper.domain.release.conventional_commit import ConventionalCommit
 
 SECTION = "## 1.1.0 (2026-01-02)\n"
@@ -51,34 +49,18 @@ def test_adds_the_newest_version_first(before: str, after: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("url", "entry"),
+    ("host", "entry"),
     [
         (None, "- a (#7)"),
-        ("https://github.com/o/r", "- a ([#7](https://github.com/o/r/pull/7))"),
+        (GitHub("u"), "- a ([#7](u/pull/7))"),
     ],
 )
-def test_links_pull_requests(url: str | None, entry: str) -> None:
+def test_links_pull_requests(host: RepositoryHost | None, entry: str) -> None:
     commit = ConventionalCommit(type="feat", description="a (#7)")
 
-    section = changelog_section("1.1.0", date(2026, 1, 2), [commit], url)
+    section = changelog_section("1.1.0", date(2026, 1, 2), [commit], host)
 
     assert section.endswith(f"{entry}\n")
-
-
-@pytest.mark.parametrize(
-    ("address", "url"),
-    [
-        ("https://github.com/o/r", "https://github.com/o/r"),
-        ("https://github.com/o/r.git/", "https://github.com/o/r"),
-        ("https://x-access-token:secret@github.com/o/r", "https://github.com/o/r"),
-        ("git@github.com:o/r.git", "https://github.com/o/r"),
-        ("ssh://git@github.com/o/r.git", "https://github.com/o/r"),
-        ("https://gitlab.com/o/r", None),
-        ("https://github.com.example.com/o/r", None),
-    ],
-)
-def test_recognises_github_addresses(address: str, url: str | None) -> None:
-    assert github_url(address) == url
 
 
 def test_explains_breaking_changes() -> None:
