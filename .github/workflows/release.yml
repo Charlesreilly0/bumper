@@ -1,0 +1,49 @@
+# Releases go through a pull request, so nothing but tags is pushed to main.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    name: Tag a release or propose the next one
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # Not GITHUB_TOKEN: pull requests it opens do not get CI checks.
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.9"
+      - name: Tag a merged release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tag=$(uv run --locked bumper tag)
+          if [ -n "$tag" ]; then git push origin "$tag"; fi
+      - name: Prepare the next release
+        id: prepare
+        run: |
+          version=$(uv run --locked bumper prepare)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        if: steps.prepare.outputs.version != ''
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          branch: bumper/release
+          delete-branch: true
+          add-paths: |
+            pyproject.toml
+            uv.lock
+          commit-message: "chore(release): ${{ steps.prepare.outputs.version }}"
+          title: "chore(release): ${{ steps.prepare.outputs.version }}"
+          body: Merge to release. The tag is created once this is on `main`.

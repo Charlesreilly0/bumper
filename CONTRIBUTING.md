@@ -6,15 +6,11 @@ You need [uv](https://docs.astral.sh/uv/) and git. uv installs the right Python 
 
 ```bash
 uv sync
-uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+uv run pre-commit install
 ```
 
 The hooks format and lint your code, run the type checks and tests, scan for secrets
 and check each commit message.
-
-**Maintainers** who make releases run `uv run pre-commit install` instead. It also
-installs the hooks that release automatically on `main`, which would create stray
-release commits and tags in a contributor's clone.
 
 ## Making a change
 
@@ -34,6 +30,15 @@ decides the next release:
 | Anything else | none | none |
 
 Don't change the version or create tags yourself: `bumper` does both.
+
+## Releases
+
+After a `feat:` or `fix:` change merges, CI opens a `chore(release):` pull request
+with the new version. Merging it releases that version: CI creates the tag.
+
+The release workflow needs a repository secret, `RELEASE_TOKEN`: a fine-grained
+personal access token for this repository with read and write access to
+**Contents** and **Pull requests**.
 
 ## Tests
 
