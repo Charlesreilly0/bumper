@@ -1,6 +1,9 @@
+import os
 from pathlib import Path
 
 from bumper.infrastructure.release.git_command import run_git
+
+_RELEASING = "BUMPER_RELEASING"
 
 
 class GitCliRepository:
@@ -9,6 +12,9 @@ class GitCliRepository:
     def current_branch(self, repo: Path) -> str:
         return run_git(repo, "branch", "--show-current").strip()
 
+    def is_releasing(self) -> bool:
+        return _RELEASING in os.environ
+
     def is_clean(self, repo: Path) -> bool:
         return not run_git(repo, "status", "--porcelain").strip()
 
@@ -16,7 +22,8 @@ class GitCliRepository:
         return bool(run_git(repo, "tag", "--list", tag).strip())
 
     def commit_all(self, repo: Path, message: str) -> None:
-        run_git(repo, "commit", "--all", "--message", message)
+        # Git hands this on to the hooks that the commit runs.
+        run_git(repo, "commit", "--all", "--message", message, env={_RELEASING: "1"})
 
     def discard_changes(self, repo: Path) -> None:
         run_git(repo, "restore", "--staged", "--worktree", "--", ":/")

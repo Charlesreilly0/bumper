@@ -1,8 +1,9 @@
+import os
 import subprocess
 from pathlib import Path
 
 
-def run_git(repo: Path, *args: str) -> str:
+def run_git(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
     """Run git in repo and return its output, raising ValueError on failure."""
     result = subprocess.run(
         ["git", "-C", str(repo), *args],
@@ -10,6 +11,7 @@ def run_git(repo: Path, *args: str) -> str:
         encoding="utf-8",
         errors="replace",
         check=False,
+        env={**os.environ, **env} if env else None,
     )
     if result.returncode != 0:
         # Commit hooks often report on stdout rather than stderr.
