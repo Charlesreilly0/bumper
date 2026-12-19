@@ -28,12 +28,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tag=$(uv run --locked bumper tag)
+          tag=$(uv run --locked --no-dev bumper tag)
           if [ -n "$tag" ]; then git push origin "$tag"; fi
       - name: Prepare the next release
         id: prepare
         run: |
-          version=$(uv run --locked bumper prepare)
+          version=$(uv run --locked --no-dev bumper prepare)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         if: steps.prepare.outputs.version != ''
