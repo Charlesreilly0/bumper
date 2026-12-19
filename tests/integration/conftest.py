@@ -11,6 +11,10 @@ from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.release.git_cli_history import GitCliHistory
 from bumper.presentation.cli import main
 
+WritePyproject = Callable[[str], Path]
+DetermineFromRepo = Callable[[Path], str]
+RunCli = Callable[[str], tuple[int, str, str]]
+
 
 @dataclass
 class GitRepo:
@@ -43,7 +47,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> GitRepo:
 
 
 @pytest.fixture
-def write_pyproject(tmp_path: Path) -> Callable[[str], Path]:
+def write_pyproject(tmp_path: Path) -> WritePyproject:
     """Write a pyproject.toml at the given version and return its path."""
 
     def write(version: str) -> Path:
@@ -55,16 +59,14 @@ def write_pyproject(tmp_path: Path) -> Callable[[str], Path]:
 
 
 @pytest.fixture
-def determine_version() -> Callable[[Path], str]:
+def determine_version() -> DetermineFromRepo:
     """Work out a folder's version from its git history."""
     use_case = DetermineVersion(GitCliHistory(), SemVerReleasePolicy())
     return lambda path: str(use_case.execute(path))
 
 
 @pytest.fixture
-def run_cli(
-    repo: GitRepo, capsys: pytest.CaptureFixture[str]
-) -> Callable[[str], tuple[int, str, str]]:
+def run_cli(repo: GitRepo, capsys: pytest.CaptureFixture[str]) -> RunCli:
     """Run a bumper command on the repository: (exit code, stdout, stderr)."""
 
     def run(command: str) -> tuple[int, str, str]:

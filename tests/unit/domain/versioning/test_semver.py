@@ -37,7 +37,7 @@ def bump(text: str, parts: str) -> str:
         ("1.2.3-rc.1+build.09", "build", "1.2.3-rc.1+build.10"),
     ],
 )
-def test_bump(text, parts, expected):
+def test_bump(text: str, parts: str, expected: str) -> None:
     assert bump(text, parts) == expected
 
 
@@ -53,7 +53,7 @@ def test_bump(text, parts, expected):
         ("1.2.3+abc", "build"),
     ],
 )
-def test_rejects_impossible_bumps(text, parts):
+def test_rejects_impossible_bumps(text: str, parts: str) -> None:
     with pytest.raises(ValueError):
         bump(text, parts)
 
@@ -71,11 +71,11 @@ def test_rejects_impossible_bumps(text, parts):
         "1.2.3-rc.1.dev.2",
     ],
 )
-def test_parse_round_trips(text):
+def test_parse_round_trips(text: str) -> None:
     assert str(SemVer.parse(text)) == text
 
 
-def test_suffixes_default_to_none():
+def test_suffixes_default_to_none() -> None:
     version = SemVer.parse("1.2.3")
 
     assert version.prerelease is None
@@ -98,7 +98,7 @@ def test_suffixes_default_to_none():
         "1.2.3+a--b",
     ],
 )
-def test_rejects_unsupported_format(text):
+def test_rejects_unsupported_format(text: str) -> None:
     with pytest.raises(ValueError):
         SemVer.parse(text)
 
@@ -113,6 +113,6 @@ def test_rejects_unsupported_format(text):
         (Build, ("a--b",)),
     ],
 )
-def test_constructors_validate(cls, args):
+def test_constructors_validate(cls: type, args: tuple[object, ...]) -> None:
     with pytest.raises(ValueError):
         cls(*args)

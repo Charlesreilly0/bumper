@@ -18,7 +18,7 @@ version = "1.2.3"  # keep me
 
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
-def test_changes_only_the_project_version(tmp_path: Path, newline: str):
+def test_changes_only_the_project_version(tmp_path: Path, newline: str) -> None:
     path = tmp_path / "pyproject.toml"
     original = PYPROJECT.replace("\n", newline).encode()
     path.write_bytes(original)
@@ -31,6 +31,6 @@ def test_changes_only_the_project_version(tmp_path: Path, newline: str):
     assert path.read_bytes() == original.replace(b"1.2.3", b"1.2.4")
 
 
-def test_missing_version():
+def test_missing_version() -> None:
     with pytest.raises(ValueError, match="has no"):
         PyProjectTomlParser().parse('[project]\nname = "demo"\n', Path("p.toml"))

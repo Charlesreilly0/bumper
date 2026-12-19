@@ -1,7 +1,11 @@
 import pytest
 
+from tests.integration.conftest import GitRepo, RunCli, WritePyproject
 
-def test_next_does_not_write(repo, run_cli, write_pyproject):
+
+def test_next_does_not_write(
+    repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
     config = write_pyproject("0.0.0")
     repo.commit("feat: a")
 
@@ -17,7 +21,13 @@ def test_next_does_not_write(repo, run_cli, write_pyproject):
         ("0.1.0", "0.1.0 is already up to date"),
     ],
 )
-def test_apply(repo, run_cli, write_pyproject, before, output):
+def test_apply(
+    repo: GitRepo,
+    run_cli: RunCli,
+    write_pyproject: WritePyproject,
+    before: str,
+    output: str,
+) -> None:
     config = write_pyproject(before)
     repo.commit("feat: a")
 
@@ -25,7 +35,9 @@ def test_apply(repo, run_cli, write_pyproject, before, output):
     assert 'version = "0.1.0"' in config.read_text()
 
 
-def test_apply_never_lowers_the_version(repo, run_cli, write_pyproject):
+def test_apply_never_lowers_the_version(
+    repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
     config = write_pyproject("0.5.0")
     repo.commit("update stuff")
 
@@ -36,7 +48,7 @@ def test_apply_never_lowers_the_version(repo, run_cli, write_pyproject):
     assert 'version = "0.5.0"' in config.read_text()
 
 
-def test_apply_without_config(repo, run_cli):
+def test_apply_without_config(repo: GitRepo, run_cli: RunCli) -> None:
     repo.commit("feat: a")
 
     code, _, err = run_cli("apply")
