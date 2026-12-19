@@ -1,8 +1,12 @@
 # Install once with: uv run pre-commit install
-# The hooks run the tool versions locked in uv.lock.
+# Local hooks run the tool versions locked in uv.lock.
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
   - repo: local
     hooks:
       - id: ruff-format
