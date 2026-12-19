@@ -3,12 +3,14 @@ import sys
 from pathlib import Path
 
 from bumper.application.use_cases.apply_version import ApplyVersion
+from bumper.application.use_cases.check_message import CheckMessage
 from bumper.application.use_cases.determine_version import DetermineVersion
 from bumper.application.use_cases.release import Release, ReleaseResult
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.config.file_config_store import FileConfigStore
 from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
 from bumper.infrastructure.config.uv_lock_updater import UvLockUpdater
+from bumper.infrastructure.release.commit_message_file import read_commit_message
 from bumper.infrastructure.release.git_cli_history import GitCliHistory
 from bumper.infrastructure.release.git_cli_repository import GitCliRepository
 
@@ -18,6 +20,10 @@ def main(argv: list[str] | None = None) -> int:
     policy = SemVerReleasePolicy()
     determine = DetermineVersion(GitCliHistory(), policy)
     try:
+        if args.command == "check-message":
+            message = read_commit_message(args.file)
+            CheckMessage(GitCliHistory()).execute(args.repo, message)
+            return 0
         if args.command == "next":
             print(determine.execute(args.repo))
             return 0
@@ -74,4 +80,10 @@ def _arguments() -> argparse.ArgumentParser:
     release.add_argument(
         "--branch", default="main", help="branch to release from (default: main)"
     )
+    check = commands.add_parser(
+        "check-message",
+        parents=[common],
+        help="check a commit message, for a commit-msg hook",
+    )
+    check.add_argument("file", type=Path, help="file holding the message")
     return parser

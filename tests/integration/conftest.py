@@ -14,6 +14,7 @@ from bumper.presentation.cli import main
 WritePyproject = Callable[[str], Path]
 DetermineFromRepo = Callable[[Path], str]
 RunCli = Callable[[str], tuple[int, str, str]]
+CheckCommitMessage = Callable[[str], int]
 
 
 @dataclass
@@ -76,3 +77,15 @@ def run_cli(repo: GitRepo, capsys: pytest.CaptureFixture[str]) -> RunCli:
         return code, out.strip(), err.strip()
 
     return run
+
+
+@pytest.fixture
+def check_message(repo: GitRepo, tmp_path: Path) -> CheckCommitMessage:
+    """Run check-message on a message and return the exit code."""
+
+    def check(message: str) -> int:
+        path = tmp_path / "COMMIT_EDITMSG"
+        path.write_text(message)
+        return main(["check-message", str(path), "--repo", str(repo.path)])
+
+    return check
