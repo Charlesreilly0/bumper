@@ -1,4 +1,5 @@
 import subprocess
+import sys
 from collections.abc import Callable
 
 import pytest
@@ -111,3 +112,78 @@ def test_failed_commit_leaves_the_tree_clean(
     assert "blocked" in err
     assert output(repo, "status", "--porcelain") == ""
     assert output(repo, "tag") == ""
+
+
+@pytest.mark.parametrize(
+    ("setup", "reason"),
+    [
+        (["switch", "--quiet", "--create", "feature"], "not feature"),
+        (["rm", "--quiet", "--cached", "pyproject.toml"], "Commit or stash"),
+    ],
+)
+def test_hook_mode_skips_instead_of_failing(
+    repo: GitRepo,
+    run_cli: RunCli,
+    project: Callable[[str], None],
+    setup: list[str],
+    reason: str,
+) -> None:
+    project("0.0.0")
+    repo.git(*setup)
+
+    code, out, err = run_cli("release", "--hook")
+
+    assert (code, err) == (0, "")
+    assert out.startswith("bumper: release skipped:")
+    assert reason in out
+
+
+def test_hook_mode_still_reports_real_errors(
+    repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
+) -> None:
+    project("0.0.0")
+    repo.commit("update login")
+
+    code, _, err = run_cli("release", "--hook")
+
+    assert code == 1
+    assert "update login" in err
+
+
+@pytest.mark.parametrize(
+    ("options", "settings"),
+    [
+        (["--branch", "trunk"], ""),
+        (["--branch", "other", "--branch", "trunk"], ""),
+        ([], '[tool.bumper]\nrelease-branches = ["main", "trunk"]\n'),
+    ],
+    ids=["option", "repeated-option", "pyproject"],
+)
+def test_release_branches_are_configurable(
+    repo: GitRepo,
+    run_cli: RunCli,
+    write_pyproject: WritePyproject,
+    options: list[str],
+    settings: str,
+) -> None:
+    config = write_pyproject("0.0.0")
+    config.write_text(config.read_text() + settings)
+    repo.git("add", "pyproject.toml")
+    repo.commit("feat: a")
+    repo.git("switch", "--quiet", "--create", "trunk")
+
+    assert run_cli("release", *options) == (0, "Released v0.1.0", "")
+
+
+def test_release_skips_itself_inside_its_own_commit(
+    repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
+) -> None:
+    project("0.0.0")
+    log = repo.path / ".git" / "post-commit.log"
+    script = repo.path / ".git" / "hooks" / "post-commit"
+    command = f"{sys.executable} -m bumper.presentation.cli release --hook"
+    script.write_text(f"#!/bin/sh\n{command} > '{log}'\n")
+    script.chmod(0o755)
+
+    assert run_cli("release") == (0, "Released v0.1.0", "")
+    assert "already running" in log.read_text()

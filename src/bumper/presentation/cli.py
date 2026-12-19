@@ -5,7 +5,11 @@ from pathlib import Path
 from bumper.application.use_cases.apply_version import ApplyVersion
 from bumper.application.use_cases.check_message import CheckMessage
 from bumper.application.use_cases.determine_version import DetermineVersion
-from bumper.application.use_cases.release import Release, ReleaseResult
+from bumper.application.use_cases.release import (
+    Release,
+    ReleaseNotReadyError,
+    ReleaseResult,
+)
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.config.file_config_store import FileConfigStore
 from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
@@ -28,12 +32,21 @@ def main(argv: list[str] | None = None) -> int:
             print(determine.execute(args.repo))
             return 0
 
-        store = FileConfigStore()
-        apply = ApplyVersion(determine, policy, store, PyProjectTomlParser(), store)
+        store, toml = FileConfigStore(), PyProjectTomlParser()
+        apply = ApplyVersion(determine, policy, store, toml, store)
         config = args.repo / "pyproject.toml"
         if args.command == "release":
-            release = Release(apply, policy, GitCliRepository(), UvLockUpdater())
-            _report_release(release.execute(args.repo, config, args.branch))
+            release = Release(
+                apply, policy, GitCliRepository(), UvLockUpdater(), store, toml
+            )
+            try:
+                released = release.execute(args.repo, config, args.branch)
+            except ReleaseNotReadyError as reason:
+                if not args.hook:
+                    raise
+                print(f"bumper: release skipped: {reason}")
+                return 0
+            _report_release(released)
             return 0
         result = apply.execute(args.repo, config)
     except (OSError, ValueError) as error:
@@ -78,7 +91,15 @@ def _arguments() -> argparse.ArgumentParser:
         "release", parents=[common], help="write, commit and tag that version"
     )
     release.add_argument(
-        "--branch", default="main", help="branch to release from (default: main)"
+        "--branch",
+        action="append",
+        help="branch to release from, repeatable "
+        "(default: [tool.bumper] release-branches, else main)",
+    )
+    release.add_argument(
+        "--hook",
+        action="store_true",
+        help="for git hooks: skip quietly when not ready to release",
     )
     check = commands.add_parser(
         "check-message",
@@ -87,3 +108,7 @@ def _arguments() -> argparse.ArgumentParser:
     )
     check.add_argument("file", type=Path, help="file holding the message")
     return parser
+
+
+if __name__ == "__main__":
+    sys.exit(main())
