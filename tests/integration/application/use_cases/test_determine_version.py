@@ -108,6 +108,24 @@ def test_skips_ignored_commits(
     assert determine_version(repo.path) == "0.1.0"
 
 
+@pytest.mark.parametrize(
+    ("reverts", "expected"),
+    [(1, "0.0.1"), (2, "0.1.0")],
+    ids=["reverted", "reapplied"],
+)
+def test_cancels_what_git_reverts(
+    repo: GitRepo, determine_version: DetermineFromRepo, reverts: int, expected: str
+) -> None:
+    repo.commit("fix: b")
+    (repo.path / "a.txt").write_text("a")
+    repo.git("add", "a.txt")
+    repo.commit("feat: a")
+    for _ in range(reverts):
+        repo.git("revert", "--no-edit", "HEAD")
+
+    assert determine_version(repo.path) == expected
+
+
 def test_skips_merge_commits(
     repo: GitRepo, determine_version: DetermineFromRepo
 ) -> None:

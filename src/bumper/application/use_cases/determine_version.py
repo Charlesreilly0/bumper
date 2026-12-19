@@ -8,6 +8,7 @@ from bumper.application.ports.release.git_history import GitHistory
 from bumper.domain.release.commit import Commit
 from bumper.domain.release.conventional_commit import ConventionalCommit
 from bumper.domain.release.release_policy import ReleasePolicy
+from bumper.domain.release.revert import without_reverted
 from bumper.domain.versioning.version import Version
 
 
@@ -34,13 +35,12 @@ class DetermineVersion[VersionT: Version[Any]]:
         release = self._policy.latest_release(self._history.tags(repo))
         tag, current = release or (None, self._policy.initial_version)
         ignored = self._ignored(repo)
-        commits = self._parse(
-            [
-                commit
-                for commit in self._history.commits(repo, since=tag)
-                if not commit.sha.startswith(ignored)
-            ]
-        )
+        listed = [
+            commit
+            for commit in self._history.commits(repo, since=tag)
+            if not commit.sha.startswith(ignored)
+        ]
+        commits = self._parse(without_reverted(listed))
         version = self._policy.next_version(current, commits)
         return ProposedRelease(version, tuple(commits))
 

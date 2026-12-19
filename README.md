@@ -76,7 +76,8 @@ All commands accept `--repo PATH` to work on a project in another folder.
 - One release applies the biggest change once, however many commits there are.
 - A commit that is not conventional stops `bumper` with an error. Merge commits are skipped.
 - Reverts can keep the title git and GitHub give them, `Revert "..."`. A change
-  released together with its revert still counts, and both are listed.
+  reverted before it is released is left out, along with its revert. Reverting a
+  released change is a patch.
 - Reaching `1.0.0` is up to you: below it, a breaking change only raises the minor version.
 - History only produces stable versions, not pre-releases.
 - The version is never lowered.
