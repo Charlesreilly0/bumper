@@ -1,0 +1,26 @@
+# Separate from CI so that editing a title does not rerun the tests.
+name: Pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.9"
+      # Squash merges use the title as the commit message that bumper reads.
+      # Passed through the environment so the title is never run as shell code.
+      - run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          uv run --locked bumper check-message "$RUNNER_TEMP/title"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
