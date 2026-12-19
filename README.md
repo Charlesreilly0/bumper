@@ -17,7 +17,7 @@ release it through a pull request, or commit and tag it directly.
 ## Installation
 
 ```bash
-uv tool install git+https://github.com/Charlesreilly0/bumper@v0.3.0
+uv tool install git+https://github.com/Charlesreilly0/bumper@v0.5.0
 ```
 
 ## Getting started
@@ -53,9 +53,10 @@ git push --follow-tags
 | `bumper prepare` | Writes it, updates `uv.lock` and the changelog, without committing. For a release pull request. |
 | `bumper tag` | Tags the current commit if the version in `pyproject.toml` has no tag yet. |
 | `bumper release` | Writes the next version, updates `uv.lock` and the changelog, commits and tags. |
+| `bumper notes [VERSION]` | Prints the changelog section for a version, by default the current one. |
 | `bumper check-message FILE` | Fails if the commit message in `FILE` is not conventional. |
 
-`prepare` and `tag` print only the new version or tag, so a script can capture it.
+`prepare`, `tag` and `notes` print only their result, so a script can capture it.
 All commands accept `--repo PATH` to work on a project in another folder.
 
 `release` also accepts:
@@ -112,7 +113,9 @@ is rebuilt on each push to `main`, which replaces any edits made on its branch.
 ## Release through a pull request
 
 This works when direct pushes to `main` are turned off. Each push to `main` opens
-or updates a release pull request. Merging it tags the release.
+or updates a release pull request. Merging it tags the version and creates a GitHub
+release with its changelog section as notes. With the changelog turned off, GitHub
+writes the notes.
 
 Add `.github/workflows/release.yml`:
 
@@ -133,7 +136,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      BUMPER: git+https://github.com/Charlesreilly0/bumper@v0.3.0
+      BUMPER: git+https://github.com/Charlesreilly0/bumper@v0.5.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -146,6 +149,19 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tag=$(uvx --from "$BUMPER" bumper tag)
           if [ -n "$tag" ]; then git push origin "$tag"; fi
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          tag="v$(uv version --short)"
+          git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || exit 0
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          notes=$(uvx --from "$BUMPER" bumper notes)
+          if [ -n "$notes" ]; then
+            gh release create "$tag" --verify-tag --title "$tag" --notes "$notes"
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          fi
       - name: Prepare the next release
         id: prepare
         run: |
@@ -195,7 +211,7 @@ With [pre-commit](https://pre-commit.com), add to `.pre-commit-config.yaml`:
 default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/Charlesreilly0/bumper
-    rev: v0.3.0
+    rev: v0.5.0
     hooks:
       - id: bumper-check-message
 ```

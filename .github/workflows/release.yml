@@ -30,6 +30,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tag=$(uv run --locked --no-dev bumper tag)
           if [ -n "$tag" ]; then git push origin "$tag"; fi
+      # Checks the current version, so a run that failed here is made up later.
+      # Uses the token so that workflows triggered by releases also run.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          tag="v$(uv version --short)"
+          git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || exit 0
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          notes=$(uv run --locked --no-dev bumper notes)
+          if [ -n "$notes" ]; then
+            gh release create "$tag" --verify-tag --title "$tag" --notes "$notes"
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          fi
       - name: Prepare the next release
         id: prepare
         run: |

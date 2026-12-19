@@ -42,6 +42,18 @@ def changelog_section(
     return "\n\n".join(blocks) + "\n"
 
 
+def release_notes(changelog: str, version: str) -> str | None:
+    """Return a version's section without its heading, if it has one."""
+    text = "\n".join(changelog.splitlines())
+    # Not followed by more of a version, so that 1.0.0 does not find 1.0.0-rc.1.
+    heading = rf"^## \[?v?{re.escape(version)}(?![\w.+-]).*$"
+    found = re.search(heading, text, re.MULTILINE)
+    if found is None:
+        return None
+    section = re.split(r"^## ", text[found.end() :], maxsplit=1, flags=re.MULTILINE)
+    return section[0].strip() or None
+
+
 def _entry(commit: ConventionalCommit, host: RepositoryHost | None) -> str:
     scope = f"**{commit.scope}:** " if commit.scope else ""
     description = commit.description
