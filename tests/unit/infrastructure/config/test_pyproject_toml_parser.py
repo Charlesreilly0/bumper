@@ -93,3 +93,21 @@ def test_repository_url(urls: str, found: str | None) -> None:
     parsed = PyProjectTomlParser().parse(raw_cfg, Path("p.toml"))
 
     assert parsed.repository_url == found
+
+
+@pytest.mark.parametrize(
+    ("settings", "ignored"),
+    [("", ()), ('[tool.bumper]\nignore-commits = ["ABC1234"]', ("abc1234",))],
+)
+def test_ignored_commits(settings: str, ignored: tuple[str, ...]) -> None:
+    parser = PyProjectTomlParser()
+
+    assert parser.ignored_commits(settings, Path("p.toml")) == ignored
+
+
+@pytest.mark.parametrize("value", ['"abc1234"', '["abc"]', '["not-a-hash"]', "[1]"])
+def test_rejects_invalid_ignored_commits(value: str) -> None:
+    raw_cfg = f"[tool.bumper]\nignore-commits = {value}"
+
+    with pytest.raises(ValueError, match="ignore-commits"):
+        PyProjectTomlParser().ignored_commits(raw_cfg, Path("p.toml"))

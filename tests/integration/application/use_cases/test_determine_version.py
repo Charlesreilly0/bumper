@@ -11,6 +11,7 @@ from tests.integration.conftest import DetermineFromRepo, GitRepo
         (["chore: init"], "0.0.0"),
         (["fix: a"], "0.0.1"),
         (["fix: a", "feat: b", "feat: c"], "0.1.0"),
+        (['Revert "feat: a"'], "0.0.1"),
     ],
 )
 def test_without_tags_starts_from_zero(
@@ -87,10 +88,24 @@ def test_rejects_unconventional_commits(
     repo.commit("feat: a")
     repo.commit(message)
 
-    with pytest.raises(ValueError, match=f"\n  {header}\n") as error:
+    with pytest.raises(ValueError, match=f"  [0-9a-f]{{12}} {header}\n") as error:
         determine_version(repo.path)
 
     assert "long body" not in str(error.value)
+
+
+def test_skips_ignored_commits(
+    repo: GitRepo, determine_version: DetermineFromRepo
+) -> None:
+    repo.commit("feat: a")
+    repo.commit("update login")
+    with pytest.raises(ValueError, match="ignore-commits") as error:
+        determine_version(repo.path)
+    # The error gives the setting to copy.
+    setting = str(error.value).splitlines()[-1].strip()
+    (repo.path / "pyproject.toml").write_text(f"[tool.bumper]\n{setting}\n")
+
+    assert determine_version(repo.path) == "0.1.0"
 
 
 def test_skips_merge_commits(

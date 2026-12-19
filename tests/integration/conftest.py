@@ -8,6 +8,8 @@ import pytest
 
 from bumper.application.use_cases.determine_version import DetermineVersion
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
+from bumper.infrastructure.config.file_config_store import FileConfigStore
+from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
 from bumper.infrastructure.release.git_cli_history import GitCliHistory
 from bumper.presentation.cli import main
 
@@ -74,7 +76,12 @@ def write_pyproject(tmp_path: Path) -> WritePyproject:
 @pytest.fixture
 def determine_version() -> DetermineFromRepo:
     """Work out a folder's version from its git history."""
-    use_case = DetermineVersion(GitCliHistory(), SemVerReleasePolicy())
+    use_case = DetermineVersion(
+        GitCliHistory(),
+        SemVerReleasePolicy(),
+        FileConfigStore(),
+        PyProjectTomlParser(),
+    )
     return lambda path: str(use_case.execute(path).version)
 
 

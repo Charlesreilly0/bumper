@@ -25,7 +25,8 @@ from bumper.infrastructure.release.git_cli_repository import GitCliRepository
 def main(argv: list[str] | None = None) -> int:
     args = _arguments().parse_args(argv)
     policy = SemVerReleasePolicy()
-    determine = DetermineVersion(GitCliHistory(), policy)
+    store, toml = FileConfigStore(), PyProjectTomlParser()
+    determine = DetermineVersion(GitCliHistory(), policy, store, toml)
     try:
         if args.command == "check-message":
             message = read_commit_message(args.file)
@@ -35,7 +36,6 @@ def main(argv: list[str] | None = None) -> int:
             print(determine.execute(args.repo).version)
             return 0
 
-        store, toml = FileConfigStore(), PyProjectTomlParser()
         apply = ApplyVersion(determine, policy, store, toml, store)
         changelog = WriteChangelog(store, toml, store, GitCliHistory())
         config = args.repo / "pyproject.toml"
