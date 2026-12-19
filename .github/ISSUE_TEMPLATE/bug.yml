@@ -1,0 +1,28 @@
+name: Bug
+description: Report something that does not work
+title: "fix: "
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Include the command you ran and its full output.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How to reproduce
+      description: The commit messages, tags and version involved help most.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: bumper version
+      placeholder: v0.1.0
+    validations:
+      required: true
