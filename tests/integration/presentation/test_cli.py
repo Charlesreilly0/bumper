@@ -39,7 +39,7 @@ def test_apply_never_lowers_the_version(
     repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
 ) -> None:
     config = write_pyproject("0.5.0")
-    repo.commit("update stuff")
+    repo.commit("chore: update stuff")
 
     code, out, err = run_cli("apply")
 

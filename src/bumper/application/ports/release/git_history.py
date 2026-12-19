@@ -8,5 +8,8 @@ class GitHistory(Protocol):
         ...
 
     def commit_messages(self, repo: Path, since: str | None) -> list[str]:
-        """Return full messages after the since tag, or all of them if None."""
+        """Return full messages after the since tag, or all of them if None.
+
+        Merge commits are left out.
+        """
         ...

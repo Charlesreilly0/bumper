@@ -15,6 +15,6 @@ class GitCliHistory:
             raise ValueError(f"{repo} is a shallow clone; fetch the full history")
         revisions = "HEAD" if since is None else f"refs/tags/{since}..HEAD"
         output = run_git(
-            repo, "log", "-z", "--format=%B", revisions, "--"
+            repo, "log", "--no-merges", "-z", "--format=%B", revisions, "--"
         )
         return [message for message in output.split("\0") if message]

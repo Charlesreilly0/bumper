@@ -16,5 +16,23 @@ class DetermineVersion[VersionT: Version[Any]]:
         release = self._policy.latest_release(self._history.tags(repo))
         tag, current = release or (None, self._policy.initial_version)
         messages = self._history.commit_messages(repo, since=tag)
-        commits = filter(None, map(ConventionalCommit.parse, messages))
-        return self._policy.next_version(current, commits)
+        return self._policy.next_version(current, self._parse(messages))
+
+    @staticmethod
+    def _parse(messages: list[str]) -> list[ConventionalCommit]:
+        """Parse every message, since skipping one could hide a real change."""
+        commits, invalid = [], []
+        for message in messages:
+            commit = ConventionalCommit.parse(message)
+            if commit is None:
+                invalid.append(message.strip().partition("\n")[0])
+            else:
+                commits.append(commit)
+
+        if invalid:
+            listed = "".join(f"\n  {header}" for header in invalid)
+            raise ValueError(
+                f"These commits are not conventional commits:{listed}\n"
+                "Reword them, or tag a release that includes them."
+            )
+        return commits

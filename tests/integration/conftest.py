@@ -39,10 +39,11 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> GitRepo:
         "GIT_COMMITTER_NAME": "Test",
         "GIT_COMMITTER_EMAIL": "test@example.com",
     }
+    isolated["UV_OFFLINE"] = "1"
     for name, value in isolated.items():
         monkeypatch.setenv(name, value)
     repo = GitRepo(tmp_path)
-    repo.git("init", "--quiet")
+    repo.git("init", "--quiet", "--initial-branch=main")
     return repo
 
 
