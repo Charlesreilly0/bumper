@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 from bumper.application.ports.release.git_history import GitHistory
 from bumper.domain.release.conventional_commit import ConventionalCommit
@@ -6,7 +7,7 @@ from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.version import Version
 
 
-class DetermineVersion[VersionT: Version]:
+class DetermineVersion[VersionT: Version[Any]]:
     def __init__(self, history: GitHistory, policy: ReleasePolicy[VersionT]) -> None:
         self._history = history
         self._policy = policy

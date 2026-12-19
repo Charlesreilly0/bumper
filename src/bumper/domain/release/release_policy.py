@@ -1,12 +1,12 @@
 from abc import abstractmethod
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Any, Protocol
 
 from bumper.domain.release.conventional_commit import ConventionalCommit
 from bumper.domain.versioning.version import Version
 
 
-class ReleasePolicy[VersionT: Version](Protocol):
+class ReleasePolicy[VersionT: Version[Any]](Protocol):
     """Decides which version a set of commits leads to."""
 
     @property

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
@@ -10,7 +11,7 @@ from bumper.domain.versioning.version import Version
 
 
 @dataclass(frozen=True)
-class AppliedVersion[VersionT: Version]:
+class AppliedVersion[VersionT: Version[Any]]:
     previous: VersionT
     current: VersionT
 
@@ -19,7 +20,7 @@ class AppliedVersion[VersionT: Version]:
         return self.previous != self.current
 
 
-class ApplyVersion[VersionT: Version]:
+class ApplyVersion[VersionT: Version[Any]]:
     """Writes the version that git history implies into the config file."""
 
     def __init__(
