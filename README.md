@@ -2,9 +2,9 @@
 
 Automatic versioning for Python projects, driven by conventional commits in your git history.
 
-`bumper` reads the commits since your last release, works out the next version
-and writes it to `pyproject.toml`. It can then release it through a pull request,
-or commit and tag it directly.
+`bumper` reads the commits since your last release, works out the next version,
+writes it to `pyproject.toml` and adds the changes to `CHANGELOG.md`. It can then
+release it through a pull request, or commit and tag it directly.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ or commit and tag it directly.
 ## Installation
 
 ```bash
-uv tool install git+https://github.com/Charlesreilly0/bumper@v0.2.0
+uv tool install git+https://github.com/Charlesreilly0/bumper@v0.3.0
 ```
 
 ## Getting started
@@ -50,9 +50,9 @@ git push --follow-tags
 |---|---|
 | `bumper next` | Prints the version your git history implies. Changes nothing. |
 | `bumper apply` | Writes that version to `pyproject.toml`. |
-| `bumper prepare` | Writes it and updates `uv.lock`, without committing. For a release pull request. |
+| `bumper prepare` | Writes it, updates `uv.lock` and the changelog, without committing. For a release pull request. |
 | `bumper tag` | Tags the current commit if the version in `pyproject.toml` has no tag yet. |
-| `bumper release` | Writes the next version, updates `uv.lock`, commits and tags. |
+| `bumper release` | Writes the next version, updates `uv.lock` and the changelog, commits and tags. |
 | `bumper check-message FILE` | Fails if the commit message in `FILE` is not conventional. |
 
 `prepare` and `tag` print only the new version or tag, so a script can capture it.
@@ -79,6 +79,14 @@ All commands accept `--repo PATH` to work on a project in another folder.
 - History only produces stable versions, not pre-releases.
 - The version is never lowered.
 
+## Changelog
+
+Each release adds a section to the top of `CHANGELOG.md`, listing breaking changes,
+features, fixes and performance changes. Other types, such as `docs:`, are left out.
+
+Earlier entries are never rewritten, so you can edit them. A release pull request
+is rebuilt on each push to `main`, which replaces any edits made on its branch.
+
 ## Release through a pull request
 
 This works when direct pushes to `main` are turned off. Each push to `main` opens
@@ -103,7 +111,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      BUMPER: git+https://github.com/Charlesreilly0/bumper@v0.2.0
+      BUMPER: git+https://github.com/Charlesreilly0/bumper@v0.3.0
     steps:
       - uses: actions/checkout@v7
         with:
@@ -127,9 +135,6 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN }}
           branch: bumper/release
           delete-branch: true
-          add-paths: |
-            pyproject.toml
-            uv.lock
           commit-message: "chore(release): ${{ steps.prepare.outputs.version }}"
           title: "chore(release): ${{ steps.prepare.outputs.version }}"
 ```
@@ -144,11 +149,12 @@ messages that `bumper` reads.
 
 ## Configuration
 
-`bumper release` releases from `main` by default. To change that, add to `pyproject.toml`:
+Settings go in `pyproject.toml`. These are the defaults:
 
 ```toml
 [tool.bumper]
-release-branches = ["main", "1.x"]
+release-branches = ["main"]  # branches `bumper release` may release from
+changelog = true             # write CHANGELOG.md
 ```
 
 ## Pre-commit hooks
@@ -159,7 +165,7 @@ With [pre-commit](https://pre-commit.com), add to `.pre-commit-config.yaml`:
 default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/Charlesreilly0/bumper
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: bumper-check-message
 ```
