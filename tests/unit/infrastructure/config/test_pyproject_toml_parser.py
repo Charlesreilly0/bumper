@@ -1,0 +1,36 @@
+from pathlib import Path
+
+import pytest
+
+from bumper.infrastructure.config.file_config_store import FileConfigStore
+from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
+
+PYPROJECT = """[tool.other]
+version = "9.9.9"
+
+[project]  # metadata
+name = "demo"
+classifiers = [
+    "Private :: Do Not Upload",
+]
+version = "1.2.3"  # keep me
+"""
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_changes_only_the_project_version(tmp_path: Path, newline: str):
+    path = tmp_path / "pyproject.toml"
+    original = PYPROJECT.replace("\n", newline).encode()
+    path.write_bytes(original)
+    store, parser = FileConfigStore(), PyProjectTomlParser()
+
+    raw_cfg = store.load(path)
+    assert parser.parse(raw_cfg, path).version == "1.2.3"
+    store.write(path, parser.with_version(raw_cfg, "1.2.4"))
+
+    assert path.read_bytes() == original.replace(b"1.2.3", b"1.2.4")
+
+
+def test_missing_version():
+    with pytest.raises(ValueError, match="has no"):
+        PyProjectTomlParser().parse('[project]\nname = "demo"\n', Path("p.toml"))
