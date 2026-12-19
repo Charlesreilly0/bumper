@@ -9,6 +9,7 @@ from tests.integration.conftest import CheckCommitMessage, GitRepo
         ("feat: a", 0),
         ("# a comment\n\nfix(api): a\n# another", 0),
         ("fixup! feat: a", 0),
+        ('Revert "feat: a"', 0),
         ("update login", 1),
         ("# feat: a comment only", 1),
         ("# ------------------------ >8 ------------------------\nfeat: diff", 1),

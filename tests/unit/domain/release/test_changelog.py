@@ -16,6 +16,7 @@ SECTION = "## 1.1.0 (2026-01-02)\n"
         (["feat: a"], "### Features\n\n- a"),
         (["fix(cli): a", "fix: b"], "### Fixes\n\n- **cli:** a\n- b"),
         (["perf: a"], "### Performance\n\n- a"),
+        (['Revert "feat: a"'], "### Reverts\n\n- feat: a"),
         (["chore!: a"], "### Breaking changes\n\n- a"),
         (
             ["fix: c", "docs: d", "feat: b", "feat!: a"],

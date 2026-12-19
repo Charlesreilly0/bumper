@@ -44,3 +44,26 @@ def test_reads_the_breaking_change_note(body: str, note: str | None) -> None:
 
     assert commit is not None
     assert commit.breaking_note == note
+
+
+@pytest.mark.parametrize(
+    ("header", "kind", "description"),
+    [
+        ('Revert "feat: a"', "revert", "feat: a"),
+        ('Revert "feat: a (#3)" (#4)', "revert", "feat: a (#3) (#4)"),
+        ('Revert "update login"', "revert", "update login"),
+        ('Revert "Revert "feat: a""', "revert", 'Revert "feat: a"'),
+        ('Reapply "feat: a" (#5)', "feat", "a (#5)"),
+        ('Reapply "update login"', "revert", "update login"),
+    ],
+)
+def test_reads_reverts(header: str, kind: str, description: str) -> None:
+    commit = ConventionalCommit.parse(header)
+
+    assert commit is not None
+    assert (commit.type, commit.description) == (kind, description)
+
+
+@pytest.mark.parametrize("header", ['Revert "', "Revert feat: a", 'Revert "a" now'])
+def test_rejects_other_revert_titles(header: str) -> None:
+    assert ConventionalCommit.parse(header) is None

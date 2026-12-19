@@ -9,7 +9,12 @@ _TITLE = "# Changelog"
 # The heading of an earlier version, such as "## 1.2.0" or "## [v1.2.0]".
 _VERSION_HEADING = re.compile(r"^## \[?v?\d", re.MULTILINE)
 _BREAKING = "Breaking changes"
-_HEADINGS = {"feat": "Features", "fix": "Fixes", "perf": "Performance"}
+_HEADINGS = {
+    "feat": "Features",
+    "fix": "Fixes",
+    "perf": "Performance",
+    "revert": "Reverts",
+}
 
 
 def changelog_section(

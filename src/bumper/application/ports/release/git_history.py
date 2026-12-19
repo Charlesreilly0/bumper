@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Protocol
 
+from bumper.domain.release.commit import Commit
+
 
 class GitHistory(Protocol):
     def tags(self, repo: Path) -> list[str]:
@@ -11,7 +13,7 @@ class GitHistory(Protocol):
         """Return True while a merge is waiting to be committed."""
         ...
 
-    def commit_messages(self, repo: Path, since: str | None) -> list[str]:
+    def commits(self, repo: Path, since: str | None) -> list[Commit]:
         """Return full messages after the since tag, or all of them if None.
 
         Merge commits are left out.

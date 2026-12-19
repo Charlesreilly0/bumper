@@ -70,11 +70,14 @@ All commands accept `--repo PATH` to work on a project in another folder.
 |---|---|---|
 | Breaking: `!` or a `BREAKING CHANGE:` footer | minor | major |
 | `feat:` | minor | minor |
-| `fix:` or `perf:` | patch | patch |
+| `fix:`, `perf:` or a revert | patch | patch |
 | Other types, such as `docs:` or `chore:` | none | none |
 
 - One release applies the biggest change once, however many commits there are.
 - A commit that is not conventional stops `bumper` with an error. Merge commits are skipped.
+- Reverts can keep the title git and GitHub give them, `Revert "..."`. A change
+  reverted before it is released is left out, along with its revert. Reverting a
+  released change is a patch.
 - Reaching `1.0.0` is up to you: below it, a breaking change only raises the minor version.
 - History only produces stable versions, not pre-releases.
 - The version is never lowered.
@@ -82,7 +85,7 @@ All commands accept `--repo PATH` to work on a project in another folder.
 ## Changelog
 
 Each release adds a section to the top of `CHANGELOG.md`, listing breaking changes,
-features, fixes and performance changes. Other types, such as `docs:`, are left out.
+features, fixes, performance changes and reverts. Other types, such as `docs:`, are left out.
 
 The text of a `BREAKING CHANGE:` footer appears under its entry. References at the
 end of a title become links:
@@ -174,7 +177,15 @@ Settings go in `pyproject.toml`. These are the defaults:
 [tool.bumper]
 release-branches = ["main"]  # branches `bumper release` may release from
 changelog = true             # write CHANGELOG.md
+ignore-commits = []          # hashes of commits to leave out
 ```
+
+## Fixing a bad commit
+
+A commit on your release branch that is not conventional stops releases. If you
+cannot reword it, for example because the branch is protected, list its hash in
+`ignore-commits` through a normal pull request. The error message gives you the
+line to copy. A skipped commit does not raise the version or reach the changelog.
 
 ## Pre-commit hooks
 

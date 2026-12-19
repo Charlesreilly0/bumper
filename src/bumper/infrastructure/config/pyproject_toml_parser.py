@@ -8,6 +8,7 @@ from bumper.domain.config.pyproject_toml import PyProjectToml
 # Labels under [project.urls] that name the source repository, compared without
 # case, spaces or punctuation.
 _REPOSITORY_LABELS = ("repository", "source", "sourcecode", "github")
+_COMMIT_HASH = re.compile(r"[0-9a-fA-F]{7,64}")
 # The version line inside the [project] table, before the next table starts.
 _PROJECT_VERSION = re.compile(
     r"""
@@ -71,6 +72,21 @@ class PyProjectTomlParser:
             if isinstance(url := labelled.get(label), str):
                 return url
         return None
+
+    def ignored_commits(self, raw_cfg: str, path: Path) -> tuple[str, ...]:
+        settings = tomllib.loads(raw_cfg).get("tool", {}).get("bumper", {})
+        hashes = settings.get("ignore-commits", [])
+        if not (
+            isinstance(hashes, list)
+            and all(
+                isinstance(sha, str) and _COMMIT_HASH.fullmatch(sha) for sha in hashes
+            )
+        ):
+            raise ValueError(
+                f"{path}: [tool.bumper] ignore-commits must be a list of commit "
+                "hashes, each at least 7 characters"
+            )
+        return tuple(sha.lower() for sha in hashes)
 
     def with_version(self, raw_cfg: str, version: str) -> str:
         # Edit the text in place so comments and formatting survive.
