@@ -17,3 +17,7 @@ class GitHistory(Protocol):
         Merge commits are left out.
         """
         ...
+
+    def web_url(self, repo: Path) -> str | None:
+        """Return the repository's address in a browser, if it has a known one."""
+        ...

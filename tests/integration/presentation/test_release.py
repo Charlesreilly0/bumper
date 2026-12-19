@@ -54,6 +54,35 @@ def test_release_commits_the_changelog(
     assert changelog.count("- a") == 1
 
 
+@pytest.mark.parametrize(
+    ("remote", "linked"),
+    [
+        ("https://github.com/o/r.git", True),
+        ("https://x-access-token:secret@github.com/o/r", True),
+        ("git@github.com:o/r.git", True),
+        ("ssh://git@github.com/o/r.git", True),
+        ("https://gitlab.com/o/r.git", False),
+    ],
+)
+def test_changelog_links_to_github(
+    repo: GitRepo,
+    run_cli: RunCli,
+    project: Callable[[str], None],
+    remote: str,
+    linked: bool,
+) -> None:
+    project("0.0.0")
+    repo.commit("fix: b (#7)")
+    repo.git("remote", "add", "origin", remote)
+
+    assert run_cli("release")[0] == 0
+
+    changelog = (repo.path / "CHANGELOG.md").read_text()
+    link = "- b ([#7](https://github.com/o/r/pull/7))"
+    assert (link if linked else "- b (#7)") in changelog
+    assert "secret" not in changelog
+
+
 def test_changelog_can_be_turned_off(
     repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
 ) -> None:

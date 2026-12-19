@@ -46,6 +46,31 @@ def test_adds_the_newest_version_first(before: str, after: str) -> None:
     assert add_section(before, SECTION) == after
 
 
+@pytest.mark.parametrize(
+    ("url", "entry"),
+    [
+        (None, "- a (#7)"),
+        ("https://github.com/o/r", "- a ([#7](https://github.com/o/r/pull/7))"),
+    ],
+)
+def test_links_pull_requests(url: str | None, entry: str) -> None:
+    commit = ConventionalCommit(type="feat", description="a (#7)")
+
+    section = changelog_section("1.1.0", date(2026, 1, 2), [commit], url)
+
+    assert section.endswith(f"{entry}\n")
+
+
+def test_explains_breaking_changes() -> None:
+    commit = ConventionalCommit(
+        type="feat", description="a", breaking=True, breaking_note="Use b.\n\nNot c."
+    )
+
+    section = changelog_section("1.1.0", date(2026, 1, 2), [commit])
+
+    assert section.endswith("- a\n\n  Use b.\n\n  Not c.\n")
+
+
 def test_keeps_windows_line_endings() -> None:
     changelog = "# C\r\n\r\n## 1.0.0\r\n"
 

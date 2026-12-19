@@ -84,6 +84,9 @@ All commands accept `--repo PATH` to work on a project in another folder.
 Each release adds a section to the top of `CHANGELOG.md`, listing breaking changes,
 features, fixes and performance changes. Other types, such as `docs:`, are left out.
 
+The text of a `BREAKING CHANGE:` footer appears under its entry. On GitHub, pull
+request numbers such as `(#12)` link to the pull request.
+
 Earlier entries are never rewritten, so you can edit them. A release pull request
 is rebuilt on each push to `main`, which replaces any edits made on its branch.
 

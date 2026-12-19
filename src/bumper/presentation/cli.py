@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
 
         store, toml = FileConfigStore(), PyProjectTomlParser()
         apply = ApplyVersion(determine, policy, store, toml, store)
-        changelog = WriteChangelog(store, toml, store)
+        changelog = WriteChangelog(store, toml, store, GitCliHistory())
         config = args.repo / "pyproject.toml"
         # Both print only what changed, so that CI can capture it.
         if args.command == "tag":
