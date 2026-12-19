@@ -1,6 +1,6 @@
 # Install once with: uv run pre-commit install
 # Local hooks run the tool versions locked in uv.lock.
-default_install_hook_types: [pre-commit, commit-msg, post-commit, post-merge]
+default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 repos:
   - repo: https://github.com/gitleaks/gitleaks
@@ -36,11 +36,3 @@ repos:
         entry: uv run bumper check-message
         language: system
         stages: [commit-msg]
-      - id: release
-        name: bumper release
-        entry: uv run bumper release --hook
-        language: system
-        stages: [post-commit, post-merge]
-        always_run: true
-        pass_filenames: false
-        verbose: true  # Show which version was released.
