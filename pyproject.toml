@@ -16,7 +16,23 @@ bumper = "bumper.presentation.cli:main"
 requires = ["uv_build>=0.10.9,<0.11.0"]
 build-backend = "uv_build"
 
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.coverage.run]
+source = ["bumper"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
 [dependency-groups]
 dev = [
+    "mypy>=2.5.0",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
 ]
