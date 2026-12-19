@@ -8,7 +8,7 @@ from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.config_writer import ConfigWriter
 from bumper.application.ports.release.git_history import GitHistory
 from bumper.application.use_cases.apply_version import AppliedVersion
-from bumper.domain.release.changelog import add_section, changelog_section
+from bumper.domain.release.changelog import add_section, changelog_section, github_url
 from bumper.domain.versioning.version import Version
 
 CHANGELOG = "CHANGELOG.md"
@@ -34,8 +34,10 @@ class WriteChangelog:
     def execute[VersionT: Version[Any]](
         self, repo: Path, config: Path, release: AppliedVersion[VersionT]
     ) -> None:
-        if not self._parser.parse(self._loader.load(config), config).changelog:
+        settings = self._parser.parse(self._loader.load(config), config)
+        if not settings.changelog:
             return
+        address = settings.repository_url or self._history.remote_url(repo)
         path = repo / CHANGELOG
         try:
             changelog = self._loader.load(path)
@@ -45,6 +47,6 @@ class WriteChangelog:
             str(release.current),
             self._today(),
             release.commits,
-            self._history.web_url(repo),
+            github_url(address) if address else None,
         )
         self._writer.write(path, add_section(changelog, section))

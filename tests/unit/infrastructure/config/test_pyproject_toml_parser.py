@@ -75,3 +75,21 @@ def test_rejects_invalid_changelog_setting() -> None:
 
     with pytest.raises(ValueError, match="true or false"):
         PyProjectTomlParser().parse(raw_cfg, Path("p.toml"))
+
+
+@pytest.mark.parametrize(
+    ("urls", "found"),
+    [
+        ("", None),
+        ('Homepage = "h"', None),
+        ('Repository = "r"', "r"),
+        ('"Source Code" = "s"', "s"),
+        ('GitHub = "g"\nrepository = "r"', "r"),
+    ],
+)
+def test_repository_url(urls: str, found: str | None) -> None:
+    raw_cfg = f'[project]\nversion = "1.0.0"\n[project.urls]\n{urls}\n'
+
+    parsed = PyProjectTomlParser().parse(raw_cfg, Path("p.toml"))
+
+    assert parsed.repository_url == found

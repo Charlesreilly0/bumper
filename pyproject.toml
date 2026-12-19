@@ -11,6 +11,9 @@ authors = [
 requires-python = ">=3.12"
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/Charlesreilly0/bumper"
+
 [project.scripts]
 bumper = "bumper.presentation.cli:main"
 

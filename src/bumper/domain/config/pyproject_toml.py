@@ -10,3 +10,4 @@ class PyProjectToml(ConfigFile):
     version: str
     release_branches: tuple[str, ...] = ("main",)
     changelog: bool = True
+    repository_url: str | None = None

@@ -55,32 +55,37 @@ def test_release_commits_the_changelog(
 
 
 @pytest.mark.parametrize(
-    ("remote", "linked"),
+    ("remote", "setting", "repository"),
     [
-        ("https://github.com/o/r.git", True),
-        ("https://x-access-token:secret@github.com/o/r", True),
-        ("git@github.com:o/r.git", True),
-        ("ssh://git@github.com/o/r.git", True),
-        ("https://gitlab.com/o/r.git", False),
+        (None, None, None),
+        ("git@github.com:o/r.git", None, "o/r"),
+        (None, "https://github.com/a/b", "a/b"),
+        ("git@github.com:o/r.git", "https://github.com/a/b", "a/b"),
+        ("git@github.com:o/r.git", "https://gitlab.com/a/b", None),
     ],
+    ids=["neither", "remote", "pyproject", "pyproject-wins", "not-github"],
 )
-def test_changelog_links_to_github(
+def test_changelog_links_to_the_repository(
     repo: GitRepo,
     run_cli: RunCli,
-    project: Callable[[str], None],
-    remote: str,
-    linked: bool,
+    write_pyproject: WritePyproject,
+    remote: str | None,
+    setting: str | None,
+    repository: str | None,
 ) -> None:
-    project("0.0.0")
+    config = write_pyproject("0.0.0")
+    if setting:
+        urls = f'[project.urls]\nRepository = "{setting}"\n'
+        config.write_text(config.read_text() + urls)
+    repo.git("add", "pyproject.toml")
     repo.commit("fix: b (#7)")
-    repo.git("remote", "add", "origin", remote)
+    if remote:
+        repo.git("remote", "add", "origin", remote)
 
     assert run_cli("release")[0] == 0
 
-    changelog = (repo.path / "CHANGELOG.md").read_text()
-    link = "- b ([#7](https://github.com/o/r/pull/7))"
-    assert (link if linked else "- b (#7)") in changelog
-    assert "secret" not in changelog
+    link = f"([#7](https://github.com/{repository}/pull/7))" if repository else "(#7)"
+    assert f"- b {link}\n" in (repo.path / "CHANGELOG.md").read_text()
 
 
 def test_changelog_can_be_turned_off(

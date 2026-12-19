@@ -5,6 +5,9 @@ from typing import Any
 
 from bumper.domain.config.pyproject_toml import PyProjectToml
 
+# Labels under [project.urls] that name the source repository, compared without
+# case, spaces or punctuation.
+_REPOSITORY_LABELS = ("repository", "source", "sourcecode", "github")
 # The version line inside the [project] table, before the next table starts.
 _PROJECT_VERSION = re.compile(
     r"""
@@ -34,6 +37,7 @@ class PyProjectTomlParser:
             version=version,
             release_branches=self._release_branches(content, path),
             changelog=self._changelog(content, path),
+            repository_url=self._repository_url(content),
         )
 
     @staticmethod
@@ -56,6 +60,17 @@ class PyProjectTomlParser:
                 f"{path}: [tool.bumper] release-branches must be a list of names"
             )
         return tuple(branches)
+
+    @staticmethod
+    def _repository_url(content: dict[str, Any]) -> str | None:
+        urls = content.get("project", {}).get("urls", {})
+        labelled = {
+            re.sub(r"[\W_]", "", label).lower(): url for label, url in urls.items()
+        }
+        for label in _REPOSITORY_LABELS:
+            if isinstance(url := labelled.get(label), str):
+                return url
+        return None
 
     def with_version(self, raw_cfg: str, version: str) -> str:
         # Edit the text in place so comments and formatting survive.

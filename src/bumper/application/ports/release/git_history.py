@@ -18,6 +18,6 @@ class GitHistory(Protocol):
         """
         ...
 
-    def web_url(self, repo: Path) -> str | None:
-        """Return the repository's address in a browser, if it has a known one."""
+    def remote_url(self, repo: Path) -> str | None:
+        """Return the address of the origin remote, if there is one."""
         ...

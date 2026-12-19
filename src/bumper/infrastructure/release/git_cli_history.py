@@ -1,13 +1,6 @@
-import re
 from pathlib import Path
 
 from bumper.infrastructure.release.git_command import run_git
-
-# Only GitHub, as other hosts address pull requests differently.
-_GITHUB_REMOTE = re.compile(
-    r"(?:https://(?:[^@/]*@)?|ssh://git@|git@)github\.com[:/]"
-    r"(?P<path>[\w.-]+/[\w.-]+?)(?:\.git)?/?"
-)
 
 
 class GitCliHistory:
@@ -30,10 +23,7 @@ class GitCliHistory:
         )
         return [message for message in output.split("\0") if message]
 
-    def web_url(self, repo: Path) -> str | None:
+    def remote_url(self, repo: Path) -> str | None:
         if "origin" not in run_git(repo, "remote").splitlines():
             return None
-        remote = run_git(repo, "remote", "get-url", "origin").strip()
-        match = _GITHUB_REMOTE.fullmatch(remote)
-        # Rebuilt from the path alone, as a remote can hold an access token.
-        return f"https://github.com/{match['path']}" if match else None
+        return run_git(repo, "remote", "get-url", "origin").strip()

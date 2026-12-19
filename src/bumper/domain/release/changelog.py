@@ -9,8 +9,20 @@ _TITLE = "# Changelog"
 _VERSION_HEADING = re.compile(r"^## \[?v?\d", re.MULTILINE)
 # GitHub adds "(#12)" to the title of a squashed pull request.
 _PULL_REQUEST = re.compile(r"\(#(\d+)\)")
+# Only GitHub, as other hosts address pull requests differently.
+_GITHUB_ADDRESS = re.compile(
+    r"(?:https://(?:[^@/]*@)?|ssh://git@|git@)github\.com[:/]"
+    r"(?P<path>[\w.-]+/[\w.-]+?)(?:\.git)?/?"
+)
 _BREAKING = "Breaking changes"
 _HEADINGS = {"feat": "Features", "fix": "Fixes", "perf": "Performance"}
+
+
+def github_url(address: str) -> str | None:
+    """Return the browser address of a GitHub repository, or None for others."""
+    match = _GITHUB_ADDRESS.fullmatch(address)
+    # Rebuilt from the path alone, as an address can hold an access token.
+    return f"https://github.com/{match['path']}" if match else None
 
 
 def changelog_section(

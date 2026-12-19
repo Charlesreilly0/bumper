@@ -2,7 +2,11 @@ from datetime import date
 
 import pytest
 
-from bumper.domain.release.changelog import add_section, changelog_section
+from bumper.domain.release.changelog import (
+    add_section,
+    changelog_section,
+    github_url,
+)
 from bumper.domain.release.conventional_commit import ConventionalCommit
 
 SECTION = "## 1.1.0 (2026-01-02)\n"
@@ -59,6 +63,22 @@ def test_links_pull_requests(url: str | None, entry: str) -> None:
     section = changelog_section("1.1.0", date(2026, 1, 2), [commit], url)
 
     assert section.endswith(f"{entry}\n")
+
+
+@pytest.mark.parametrize(
+    ("address", "url"),
+    [
+        ("https://github.com/o/r", "https://github.com/o/r"),
+        ("https://github.com/o/r.git/", "https://github.com/o/r"),
+        ("https://x-access-token:secret@github.com/o/r", "https://github.com/o/r"),
+        ("git@github.com:o/r.git", "https://github.com/o/r"),
+        ("ssh://git@github.com/o/r.git", "https://github.com/o/r"),
+        ("https://gitlab.com/o/r", None),
+        ("https://github.com.example.com/o/r", None),
+    ],
+)
+def test_recognises_github_addresses(address: str, url: str | None) -> None:
+    assert github_url(address) == url
 
 
 def test_explains_breaking_changes() -> None:

@@ -87,6 +87,14 @@ features, fixes and performance changes. Other types, such as `docs:`, are left 
 The text of a `BREAKING CHANGE:` footer appears under its entry. On GitHub, pull
 request numbers such as `(#12)` link to the pull request.
 
+The repository's address is read from `pyproject.toml`, or else from the `origin`
+remote:
+
+```toml
+[project.urls]
+Repository = "https://github.com/you/project"
+```
+
 Earlier entries are never rewritten, so you can edit them. A release pull request
 is rebuilt on each push to `main`, which replaces any edits made on its branch.
 
