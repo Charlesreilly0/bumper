@@ -4,10 +4,13 @@ from pathlib import Path
 
 from bumper.application.use_cases.apply_version import ApplyVersion
 from bumper.application.use_cases.determine_version import DetermineVersion
+from bumper.application.use_cases.release import Release, ReleaseResult
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.config.file_config_store import FileConfigStore
 from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
+from bumper.infrastructure.config.uv_lock_updater import UvLockUpdater
 from bumper.infrastructure.release.git_cli_history import GitCliHistory
+from bumper.infrastructure.release.git_cli_repository import GitCliRepository
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,7 +24,12 @@ def main(argv: list[str] | None = None) -> int:
 
         store = FileConfigStore()
         apply = ApplyVersion(determine, policy, store, PyProjectTomlParser(), store)
-        result = apply.execute(args.repo, args.repo / "pyproject.toml")
+        config = args.repo / "pyproject.toml"
+        if args.command == "release":
+            release = Release(apply, policy, GitCliRepository(), UvLockUpdater())
+            _report_release(release.execute(args.repo, config, args.branch))
+            return 0
+        result = apply.execute(args.repo, config)
     except (OSError, ValueError) as error:
         print(f"bumper: error: {error}", file=sys.stderr)
         return 1
@@ -31,6 +39,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"{result.current} is already up to date")
     return 0
+
+
+def _report_release(result: ReleaseResult) -> None:
+    if result.tag is None:
+        print("Nothing to release")
+    elif result.committed:
+        print(f"Released {result.tag}")
+    else:
+        print(f"Tagged the current commit as {result.tag}")
 
 
 def _arguments() -> argparse.ArgumentParser:
@@ -50,5 +67,11 @@ def _arguments() -> argparse.ArgumentParser:
     )
     commands.add_parser(
         "apply", parents=[common], help="write that version to pyproject.toml"
+    )
+    release = commands.add_parser(
+        "release", parents=[common], help="write, commit and tag that version"
+    )
+    release.add_argument(
+        "--branch", default="main", help="branch to release from (default: main)"
     )
     return parser
