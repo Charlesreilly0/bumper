@@ -6,7 +6,8 @@ class FileConfigStore:
 
     def load(self, path: Path) -> str:
         # newline="" keeps the file's own line endings.
-        return path.read_text(encoding="utf-8", newline="")
+        with path.open(encoding="utf-8", newline="") as file:
+            return file.read()
 
     def write(self, path: Path, raw_cfg: str) -> None:
         path.write_text(raw_cfg, encoding="utf-8", newline="")
