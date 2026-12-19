@@ -34,3 +34,27 @@ def test_changes_only_the_project_version(tmp_path: Path, newline: str) -> None:
 def test_missing_version() -> None:
     with pytest.raises(ValueError, match="has no"):
         PyProjectTomlParser().parse('[project]\nname = "demo"\n', Path("p.toml"))
+
+
+@pytest.mark.parametrize(
+    ("settings", "branches"),
+    [
+        ("", ("main",)),
+        ("[tool.bumper]\n", ("main",)),
+        ('[tool.bumper]\nrelease-branches = ["trunk", "1.x"]\n', ("trunk", "1.x")),
+    ],
+)
+def test_release_branches(settings: str, branches: tuple[str, ...]) -> None:
+    raw_cfg = '[project]\nversion = "1.0.0"\n' + settings
+
+    parsed = PyProjectTomlParser().parse(raw_cfg, Path("p.toml"))
+
+    assert parsed.release_branches == branches
+
+
+@pytest.mark.parametrize("value", ['"main"', "[]", "[1]", '[""]'])
+def test_rejects_invalid_release_branches(value: str) -> None:
+    raw_cfg = f'[project]\nversion = "1.0.0"\n[tool.bumper]\nrelease-branches = {value}'
+
+    with pytest.raises(ValueError, match="release-branches"):
+        PyProjectTomlParser().parse(raw_cfg, Path("p.toml"))

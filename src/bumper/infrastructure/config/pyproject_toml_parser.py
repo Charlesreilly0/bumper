@@ -1,6 +1,7 @@
 import re
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from bumper.domain.config.pyproject_toml import PyProjectToml
 
@@ -27,7 +28,26 @@ class PyProjectTomlParser:
         version = content.get("project", {}).get("version")
         if not isinstance(version, str):
             raise ValueError(f"{path} has no [project] version")  # noqa: TRY004
-        return PyProjectToml(path=str(path), content=content, version=version)
+        return PyProjectToml(
+            path=str(path),
+            content=content,
+            version=version,
+            release_branches=self._release_branches(content, path),
+        )
+
+    @staticmethod
+    def _release_branches(content: dict[str, Any], path: Path) -> tuple[str, ...]:
+        settings = content.get("tool", {}).get("bumper", {})
+        branches = settings.get("release-branches", ["main"])
+        if not (
+            isinstance(branches, list)
+            and branches
+            and all(isinstance(branch, str) and branch for branch in branches)
+        ):
+            raise ValueError(
+                f"{path}: [tool.bumper] release-branches must be a list of names"
+            )
+        return tuple(branches)
 
     def with_version(self, raw_cfg: str, version: str) -> str:
         # Edit the text in place so comments and formatting survive.
