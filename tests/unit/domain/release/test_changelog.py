@@ -4,7 +4,11 @@ import pytest
 
 from bumper.domain.hosting.github import GitHub
 from bumper.domain.hosting.repository_host import RepositoryHost
-from bumper.domain.release.changelog import add_section, changelog_section
+from bumper.domain.release.changelog import (
+    add_section,
+    changelog_section,
+    release_notes,
+)
 from bumper.domain.release.conventional_commit import ConventionalCommit
 
 SECTION = "## 1.1.0 (2026-01-02)\n"
@@ -80,3 +84,36 @@ def test_keeps_windows_line_endings() -> None:
     added = add_section(changelog, SECTION)
 
     assert added == "# C\r\n\r\n## 1.1.0 (2026-01-02)\r\n\r\n## 1.0.0\r\n"
+
+
+CHANGELOG = """# Changelog
+
+## [v1.1.0] - 2026-01-02
+
+### Features
+
+- a
+
+## 1.0.0 (2026-01-01)
+
+- b
+
+## 0.9.0-rc.1
+
+## 0.8.0
+"""
+
+
+@pytest.mark.parametrize(
+    ("version", "notes"),
+    [
+        ("1.1.0", "### Features\n\n- a"),
+        ("1.0.0", "- b"),
+        ("0.9.0", None),  # Only its release candidate is there.
+        ("0.8.0", None),  # A heading with nothing under it.
+        ("2.0.0", None),
+    ],
+)
+def test_finds_the_notes_for_a_version(version: str, notes: str | None) -> None:
+    assert release_notes(CHANGELOG, version) == notes
+    assert release_notes(CHANGELOG.replace("\n", "\r\n"), version) == notes

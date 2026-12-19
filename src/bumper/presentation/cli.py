@@ -6,6 +6,7 @@ from bumper.application.use_cases.apply_version import ApplyVersion
 from bumper.application.use_cases.check_message import CheckMessage
 from bumper.application.use_cases.determine_version import DetermineVersion
 from bumper.application.use_cases.prepare_release import PrepareRelease
+from bumper.application.use_cases.read_release_notes import ReadReleaseNotes
 from bumper.application.use_cases.release import (
     Release,
     ReleaseNotReadyError,
@@ -39,7 +40,12 @@ def main(argv: list[str] | None = None) -> int:
         apply = ApplyVersion(determine, policy, store, toml, store)
         changelog = WriteChangelog(store, toml, store, GitCliHistory())
         config = args.repo / "pyproject.toml"
-        # Both print only what changed, so that CI can capture it.
+        # These print only their result, so that CI can capture it.
+        if args.command == "notes":
+            reader = ReadReleaseNotes(store, toml)
+            notes = reader.execute(args.repo, config, args.version)
+            print(notes) if notes else print("No notes", file=sys.stderr)
+            return 0
         if args.command == "tag":
             tagger = TagRelease(policy, GitCliRepository(), store, toml)
             tag = tagger.execute(args.repo, config)
@@ -113,6 +119,14 @@ def _arguments() -> argparse.ArgumentParser:
         "tag",
         parents=[common],
         help="tag the current commit if its version has no tag",
+    )
+    notes = commands.add_parser(
+        "notes",
+        parents=[common],
+        help="show what the changelog says about a version",
+    )
+    notes.add_argument(
+        "version", nargs="?", help="version to show (default: the current one)"
     )
     release = commands.add_parser(
         "release", parents=[common], help="write, commit and tag that version"

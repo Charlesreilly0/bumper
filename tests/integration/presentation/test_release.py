@@ -88,6 +88,38 @@ def test_changelog_links_to_the_repository(
     assert f"- b {link}\n" in (repo.path / "CHANGELOG.md").read_text()
 
 
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ([], "### Fixes\n\n- b"),
+        (["0.1.0"], "### Features\n\n- a"),
+        (["v0.1.0"], "### Features\n\n- a"),
+    ],
+    ids=["current", "earlier", "tag-name"],
+)
+def test_notes(
+    repo: GitRepo,
+    run_cli: RunCli,
+    project: Callable[[str], None],
+    options: list[str],
+    expected: str,
+) -> None:
+    project("0.0.0")
+    run_cli("release")
+    repo.commit("fix: b")
+    run_cli("release")
+
+    assert run_cli("notes", *options) == (0, expected, "")
+
+
+def test_no_notes_without_a_changelog(
+    run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
+    write_pyproject("1.0.0")
+
+    assert run_cli("notes") == (0, "", "No notes")
+
+
 def test_changelog_can_be_turned_off(
     repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
 ) -> None:
