@@ -4,11 +4,11 @@ from bumper.domain.release.conventional_commit import ConventionalCommit
 from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.semver import SemVer, SemVerPart, VersionCore
 
-_PATCH_TYPES = frozenset({"fix", "perf"})
+_PATCH_TYPES = frozenset({"fix", "perf", "revert"})
 
 
 class SemVerReleasePolicy(ReleasePolicy[SemVer]):
-    """Tags such as v1.2.3 are releases; feat, fix and perf commits raise them.
+    """Tags such as v1.2.3 are releases; feat, fix, perf and revert commits raise them.
 
     Below 1.0.0 a breaking change bumps the minor version, so reaching 1.0.0
     is always a manual decision.
