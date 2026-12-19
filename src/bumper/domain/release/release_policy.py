@@ -23,6 +23,10 @@ class ReleasePolicy[VersionT: Version[Any]](Protocol):
         """Return True if version comes before other."""
 
     @abstractmethod
+    def tag_for(self, version: VersionT) -> str:
+        """Return the tag name that marks a release of this version."""
+
+    @abstractmethod
     def latest_release(self, tags: Iterable[str]) -> tuple[str, VersionT] | None:
         """Return the tag and version of the newest release, if there is one."""
 

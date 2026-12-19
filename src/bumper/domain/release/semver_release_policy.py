@@ -24,6 +24,9 @@ class SemVerReleasePolicy(ReleasePolicy[SemVer]):
     def is_older(self, version: SemVer, other: SemVer) -> bool:
         return _order(version) < _order(other)
 
+    def tag_for(self, version: SemVer) -> str:
+        return f"v{version}"
+
     def latest_release(self, tags: Iterable[str]) -> tuple[str, SemVer] | None:
         releases = []
         for tag in tags:
