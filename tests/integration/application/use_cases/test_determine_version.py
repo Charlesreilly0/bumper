@@ -49,14 +49,27 @@ def test_counts_only_commits_since_the_latest_release(
     assert determine_version(repo.path) == expected
 
 
-def test_breaking_change_below_one_bumps_minor(
-    repo: GitRepo, determine_version: DetermineFromRepo
+@pytest.mark.parametrize(
+    ("released", "tag", "message", "expected"),
+    [
+        ("chore: init", "0.3.1", "feat!: a", "0.4.0"),
+        ("Initial commit", "v1.0.0", "fix: a", "1.0.1"),
+    ],
+    ids=["breaking-below-one", "unconventional-before-release"],
+)
+def test_bumps_from_a_tag(
+    repo: GitRepo,
+    determine_version: DetermineFromRepo,
+    released: str,
+    tag: str,
+    message: str,
+    expected: str,
 ) -> None:
-    repo.commit("chore: init")
-    repo.git("tag", "0.3.1")
-    repo.commit("feat!: a")
+    repo.commit(released)
+    repo.git("tag", tag)
+    repo.commit(message)
 
-    assert determine_version(repo.path) == "0.4.0"
+    assert determine_version(repo.path) == expected
 
 
 def test_not_a_repository(tmp_path: Path, determine_version: DetermineFromRepo) -> None:
@@ -64,28 +77,20 @@ def test_not_a_repository(tmp_path: Path, determine_version: DetermineFromRepo) 
         determine_version(tmp_path / "missing")
 
 
+@pytest.mark.parametrize(
+    ("message", "header"),
+    [("update login", "update login"), ("fixed it\n\nlong body", "fixed it")],
+)
 def test_rejects_unconventional_commits(
-    repo: GitRepo, determine_version: DetermineFromRepo
+    repo: GitRepo, determine_version: DetermineFromRepo, message: str, header: str
 ) -> None:
-    for message in ("feat: a", "update login", "fixed it\n\nlong body"):
-        repo.commit(message)
+    repo.commit("feat: a")
+    repo.commit(message)
 
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(ValueError, match=f"\n  {header}\n") as error:
         determine_version(repo.path)
 
-    assert "\n  update login" in str(error.value)
-    assert "\n  fixed it\n" in str(error.value)
     assert "long body" not in str(error.value)
-
-
-def test_ignores_unconventional_commits_before_the_release(
-    repo: GitRepo, determine_version: DetermineFromRepo
-) -> None:
-    repo.commit("Initial commit")
-    repo.git("tag", "v1.0.0")
-    repo.commit("fix: a")
-
-    assert determine_version(repo.path) == "1.0.1"
 
 
 def test_skips_merge_commits(
