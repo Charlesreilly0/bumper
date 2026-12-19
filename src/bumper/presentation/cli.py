@@ -5,11 +5,13 @@ from pathlib import Path
 from bumper.application.use_cases.apply_version import ApplyVersion
 from bumper.application.use_cases.check_message import CheckMessage
 from bumper.application.use_cases.determine_version import DetermineVersion
+from bumper.application.use_cases.prepare_release import PrepareRelease
 from bumper.application.use_cases.release import (
     Release,
     ReleaseNotReadyError,
     ReleaseResult,
 )
+from bumper.application.use_cases.tag_release import TagRelease
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.config.file_config_store import FileConfigStore
 from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
@@ -35,6 +37,19 @@ def main(argv: list[str] | None = None) -> int:
         store, toml = FileConfigStore(), PyProjectTomlParser()
         apply = ApplyVersion(determine, policy, store, toml, store)
         config = args.repo / "pyproject.toml"
+        # Both print only what changed, so that CI can capture it.
+        if args.command == "tag":
+            tagger = TagRelease(policy, GitCliRepository(), store, toml)
+            tag = tagger.execute(args.repo, config)
+            print(tag) if tag else print("Nothing to tag", file=sys.stderr)
+            return 0
+        if args.command == "prepare":
+            prepared = PrepareRelease(apply, UvLockUpdater()).execute(args.repo, config)
+            if prepared.changed:
+                print(prepared.current)
+            else:
+                print("Nothing to release", file=sys.stderr)
+            return 0
         if args.command == "release":
             release = Release(
                 apply, policy, GitCliRepository(), UvLockUpdater(), store, toml
@@ -86,6 +101,16 @@ def _arguments() -> argparse.ArgumentParser:
     )
     commands.add_parser(
         "apply", parents=[common], help="write that version to pyproject.toml"
+    )
+    commands.add_parser(
+        "prepare",
+        parents=[common],
+        help="write that version and the lock file for a release pull request",
+    )
+    commands.add_parser(
+        "tag",
+        parents=[common],
+        help="tag the current commit if its version has no tag",
     )
     release = commands.add_parser(
         "release", parents=[common], help="write, commit and tag that version"
