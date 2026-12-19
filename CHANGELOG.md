@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2026-12-19)
+
+### Features
+
+- create a GitHub release for each version ([#22](https://github.com/Charlesreilly0/bumper/pull/22))
+
 ## 0.4.0 (2026-12-19)
 
 ### Features

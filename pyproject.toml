@@ -1,6 +1,6 @@
 [project]
 name = "bumper"
-version = "0.4.0"
+version = "0.5.0"
 description = "Automatic versioning for Python projects, driven by conventional commits in your git history."
 readme = "README.md"
 license = "MIT"
