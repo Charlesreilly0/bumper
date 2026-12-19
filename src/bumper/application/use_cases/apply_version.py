@@ -6,6 +6,7 @@ from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.config_writer import ConfigWriter
 from bumper.application.use_cases.determine_version import DetermineVersion
+from bumper.domain.release.conventional_commit import ConventionalCommit
 from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.version import Version
 
@@ -14,6 +15,7 @@ from bumper.domain.versioning.version import Version
 class AppliedVersion[VersionT: Version[Any]]:
     previous: VersionT
     current: VersionT
+    commits: tuple[ConventionalCommit, ...] = ()  # What changed it.
 
     @property
     def changed(self) -> bool:
@@ -42,7 +44,8 @@ class ApplyVersion[VersionT: Version[Any]]:
         current = self._policy.parse_version(
             self._parser.parse(raw_cfg, config).version
         )
-        proposed = self._determine.execute(repo)
+        release = self._determine.execute(repo)
+        proposed = release.version
 
         if self._policy.is_older(proposed, current):
             raise ValueError(
@@ -53,4 +56,4 @@ class ApplyVersion[VersionT: Version[Any]]:
             return AppliedVersion(current, current)
 
         self._writer.write(config, self._parser.with_version(raw_cfg, str(proposed)))
-        return AppliedVersion(current, proposed)
+        return AppliedVersion(current, proposed, release.commits)

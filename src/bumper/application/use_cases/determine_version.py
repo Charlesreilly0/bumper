@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -7,16 +8,24 @@ from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.version import Version
 
 
+@dataclass(frozen=True)
+class ProposedRelease[VersionT: Version[Any]]:
+    version: VersionT
+    commits: tuple[ConventionalCommit, ...]  # Those since the latest release.
+
+
 class DetermineVersion[VersionT: Version[Any]]:
     def __init__(self, history: GitHistory, policy: ReleasePolicy[VersionT]) -> None:
         self._history = history
         self._policy = policy
 
-    def execute(self, repo: Path) -> VersionT:
+    def execute(self, repo: Path) -> ProposedRelease[VersionT]:
         release = self._policy.latest_release(self._history.tags(repo))
         tag, current = release or (None, self._policy.initial_version)
         messages = self._history.commit_messages(repo, since=tag)
-        return self._policy.next_version(current, self._parse(messages))
+        commits = self._parse(messages)
+        version = self._policy.next_version(current, commits)
+        return ProposedRelease(version, tuple(commits))
 
     @staticmethod
     def _parse(messages: list[str]) -> list[ConventionalCommit]:

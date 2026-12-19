@@ -29,9 +29,11 @@ def test_release_through_a_pull_request(
     # On main: nothing to tag yet, so propose the next version.
     assert run_cli("tag") == (0, "", "Nothing to tag")
     assert run_cli("prepare") == (0, "0.2.0", "")
+    assert "## 0.2.0" in (repo.path / "CHANGELOG.md").read_text()
     assert git_output(repo, "rev-parse", "HEAD") == head
 
     # The pull request is squash merged, and main is checked again.
+    repo.git("add", "CHANGELOG.md")
     commit_config(repo, config, "chore(release): 0.2.0 (#1)")
     assert run_cli("tag") == (0, "v0.2.0", "")
     assert run_cli("prepare") == (0, "", "Nothing to release")

@@ -34,7 +34,8 @@ Don't change the version or create tags yourself: `bumper` does both.
 ## Releases
 
 After a `feat:` or `fix:` change merges, CI opens a `chore(release):` pull request
-with the new version. Merging it releases that version: CI creates the tag.
+with the new version and its changelog entry. Merging it releases that version: CI
+creates the tag.
 
 The release workflow needs a repository secret, `RELEASE_TOKEN`: a fine-grained
 personal access token for this repository with read and write access to

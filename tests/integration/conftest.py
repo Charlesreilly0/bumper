@@ -75,7 +75,7 @@ def write_pyproject(tmp_path: Path) -> WritePyproject:
 def determine_version() -> DetermineFromRepo:
     """Work out a folder's version from its git history."""
     use_case = DetermineVersion(GitCliHistory(), SemVerReleasePolicy())
-    return lambda path: str(use_case.execute(path))
+    return lambda path: str(use_case.execute(path).version)
 
 
 @pytest.fixture

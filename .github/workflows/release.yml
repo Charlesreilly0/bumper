@@ -44,6 +44,7 @@ jobs:
           add-paths: |
             pyproject.toml
             uv.lock
+            CHANGELOG.md
           commit-message: "chore(release): ${{ steps.prepare.outputs.version }}"
           title: "chore(release): ${{ steps.prepare.outputs.version }}"
           body: Merge to release. The tag is created once this is on `main`.

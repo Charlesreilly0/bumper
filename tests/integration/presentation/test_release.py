@@ -39,6 +39,67 @@ def test_release_commits_and_tags(
     assert run_cli("release") == (0, "Nothing to release", "")
 
 
+def test_release_commits_the_changelog(
+    repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
+) -> None:
+    project("0.0.0")
+    run_cli("release")
+    repo.commit("fix: b")
+
+    assert run_cli("release") == (0, "Released v0.1.1", "")
+
+    changelog = output(repo, "show", "v0.1.1:CHANGELOG.md")
+    assert changelog.index("## 0.1.1") < changelog.index("## 0.1.0")
+    assert "### Fixes\n\n- b" in changelog
+    assert changelog.count("- a") == 1
+
+
+@pytest.mark.parametrize(
+    ("remote", "setting", "pages"),
+    [
+        (None, None, None),
+        ("git@github.com:o/r.git", None, "github.com/o/r/pull"),
+        (None, "https://github.com/a/b", "github.com/a/b/pull"),
+        ("git@github.com:o/r.git", "https://github.com/a/b", "github.com/a/b/pull"),
+        ("git@github.com:o/r.git", "https://git.example.com/a/b", None),
+    ],
+    ids=["neither", "remote", "pyproject", "pyproject-wins", "unknown-host"],
+)
+def test_changelog_links_to_the_repository(
+    repo: GitRepo,
+    run_cli: RunCli,
+    write_pyproject: WritePyproject,
+    remote: str | None,
+    setting: str | None,
+    pages: str | None,
+) -> None:
+    config = write_pyproject("0.0.0")
+    if setting:
+        urls = f'[project.urls]\nRepository = "{setting}"\n'
+        config.write_text(config.read_text() + urls)
+    repo.git("add", "pyproject.toml")
+    repo.commit("fix: b (#7)")
+    if remote:
+        repo.git("remote", "add", "origin", remote)
+
+    assert run_cli("release")[0] == 0
+
+    link = f"([#7](https://{pages}/7))" if pages else "(#7)"
+    assert f"- b {link}\n" in (repo.path / "CHANGELOG.md").read_text()
+
+
+def test_changelog_can_be_turned_off(
+    repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
+    config = write_pyproject("0.0.0")
+    config.write_text(config.read_text() + "[tool.bumper]\nchangelog = false\n")
+    repo.git("add", "pyproject.toml")
+    repo.commit("feat: a")
+
+    assert run_cli("release") == (0, "Released v0.1.0", "")
+    assert not (repo.path / "CHANGELOG.md").exists()
+
+
 def test_first_release_only_needs_a_tag(
     repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
 ) -> None:

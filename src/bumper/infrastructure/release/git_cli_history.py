@@ -22,3 +22,8 @@ class GitCliHistory:
             repo, "log", "--no-merges", "-z", "--format=%B", revisions, "--"
         )
         return [message for message in output.split("\0") if message]
+
+    def remote_url(self, repo: Path) -> str | None:
+        if "origin" not in run_git(repo, "remote").splitlines():
+            return None
+        return run_git(repo, "remote", "get-url", "origin").strip()

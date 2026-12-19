@@ -17,3 +17,7 @@ class GitHistory(Protocol):
         Merge commits are left out.
         """
         ...
+
+    def remote_url(self, repo: Path) -> str | None:
+        """Return the address of the origin remote, if there is one."""
+        ...
