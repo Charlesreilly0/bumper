@@ -13,7 +13,7 @@ from bumper.presentation.cli import main
 
 WritePyproject = Callable[[str], Path]
 DetermineFromRepo = Callable[[Path], str]
-RunCli = Callable[[str], tuple[int, str, str]]
+RunCli = Callable[..., tuple[int, str, str]]
 CheckCommitMessage = Callable[[str], int]
 
 
@@ -26,6 +26,17 @@ class GitRepo:
 
     def commit(self, message: str) -> None:
         self.git("commit", "--quiet", "--allow-empty", "-m", message)
+
+
+@pytest.fixture(autouse=True)
+def no_inherited_git_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Git hooks export variables that would point tests at the real repository.
+
+    The tests also run inside a release's own commit, which sets BUMPER_RELEASING.
+    """
+    inherited = ("GIT_", "BUMPER_")
+    for name in [name for name in os.environ if name.startswith(inherited)]:
+        monkeypatch.delenv(name)
 
 
 @pytest.fixture
@@ -71,8 +82,8 @@ def determine_version() -> DetermineFromRepo:
 def run_cli(repo: GitRepo, capsys: pytest.CaptureFixture[str]) -> RunCli:
     """Run a bumper command on the repository: (exit code, stdout, stderr)."""
 
-    def run(command: str) -> tuple[int, str, str]:
-        code = main([command, "--repo", str(repo.path)])
+    def run(command: str, *options: str) -> tuple[int, str, str]:
+        code = main([command, "--repo", str(repo.path), *options])
         out, err = capsys.readouterr()
         return code, out.strip(), err.strip()
 
