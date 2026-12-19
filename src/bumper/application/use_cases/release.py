@@ -88,7 +88,7 @@ class Release[VersionT: Version[Any]]:
                 raise ValueError(f"Tag {tag} already exists on another commit")
             self._lock.update(repo)
             self._repository.commit_all(repo, message)
-        except OSError, ValueError:
+        except (OSError, ValueError):
             # The tree was clean before, so this only removes our own edits.
             self._repository.discard_changes(repo)
             raise
