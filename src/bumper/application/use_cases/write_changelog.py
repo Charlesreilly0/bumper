@@ -1,0 +1,44 @@
+from collections.abc import Callable
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from bumper.application.ports.config.config_loader import ConfigLoader
+from bumper.application.ports.config.config_parser import ConfigParser
+from bumper.application.ports.config.config_writer import ConfigWriter
+from bumper.application.use_cases.apply_version import AppliedVersion
+from bumper.domain.release.changelog import add_section, changelog_section
+from bumper.domain.versioning.version import Version
+
+CHANGELOG = "CHANGELOG.md"
+
+
+class WriteChangelog:
+    """Adds the new version to the changelog, unless the project turns it off."""
+
+    def __init__(
+        self,
+        loader: ConfigLoader,
+        parser: ConfigParser,
+        writer: ConfigWriter,
+        today: Callable[[], date] = date.today,
+    ) -> None:
+        self._loader = loader
+        self._parser = parser
+        self._writer = writer
+        self._today = today
+
+    def execute[VersionT: Version[Any]](
+        self, repo: Path, config: Path, release: AppliedVersion[VersionT]
+    ) -> None:
+        if not self._parser.parse(self._loader.load(config), config).changelog:
+            return
+        path = repo / CHANGELOG
+        try:
+            changelog = self._loader.load(path)
+        except FileNotFoundError:
+            changelog = ""
+        section = changelog_section(
+            str(release.current), self._today(), release.commits
+        )
+        self._writer.write(path, add_section(changelog, section))

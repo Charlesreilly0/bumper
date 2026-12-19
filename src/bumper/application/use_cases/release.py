@@ -7,7 +7,8 @@ from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.lock_updater import LockUpdater
 from bumper.application.ports.release.release_repository import ReleaseRepository
-from bumper.application.use_cases.apply_version import ApplyVersion
+from bumper.application.use_cases.apply_version import AppliedVersion, ApplyVersion
+from bumper.application.use_cases.write_changelog import WriteChangelog
 from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.version import Version
 
@@ -33,6 +34,7 @@ class Release[VersionT: Version[Any]]:
         lock: LockUpdater,
         loader: ConfigLoader,
         parser: ConfigParser,
+        changelog: WriteChangelog,
     ) -> None:
         self._apply = apply
         self._policy = policy
@@ -40,6 +42,7 @@ class Release[VersionT: Version[Any]]:
         self._lock = lock
         self._loader = loader
         self._parser = parser
+        self._changelog = changelog
 
     def execute(
         self, repo: Path, config: Path, branches: Sequence[str] | None = None
@@ -58,7 +61,7 @@ class Release[VersionT: Version[Any]]:
             if self._repository.tag_exists(repo, tag):
                 return ReleaseResult(None)
         else:
-            self._commit(repo, tag, f"chore(release): {version}")
+            self._commit(repo, config, tag, result)
 
         self._repository.create_tag(repo, tag, f"Release {version}")
         return ReleaseResult(tag, committed=result.changed)
@@ -82,12 +85,15 @@ class Release[VersionT: Version[Any]]:
         if not self._repository.is_clean(repo):
             raise ReleaseNotReadyError("Commit or stash your changes before releasing")
 
-    def _commit(self, repo: Path, tag: str, message: str) -> None:
+    def _commit(
+        self, repo: Path, config: Path, tag: str, result: AppliedVersion[VersionT]
+    ) -> None:
         try:
             if self._repository.tag_exists(repo, tag):
                 raise ValueError(f"Tag {tag} already exists on another commit")
             self._lock.update(repo)
-            self._repository.commit_all(repo, message)
+            self._changelog.execute(repo, config, result)
+            self._repository.commit_all(repo, f"chore(release): {result.current}")
         except (OSError, ValueError):
             # The tree was clean before, so this only removes our own edits.
             self._repository.discard_changes(repo)

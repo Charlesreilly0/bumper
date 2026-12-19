@@ -39,6 +39,33 @@ def test_release_commits_and_tags(
     assert run_cli("release") == (0, "Nothing to release", "")
 
 
+def test_release_commits_the_changelog(
+    repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
+) -> None:
+    project("0.0.0")
+    run_cli("release")
+    repo.commit("fix: b")
+
+    assert run_cli("release") == (0, "Released v0.1.1", "")
+
+    changelog = output(repo, "show", "v0.1.1:CHANGELOG.md")
+    assert changelog.index("## 0.1.1") < changelog.index("## 0.1.0")
+    assert "### Fixes\n\n- b" in changelog
+    assert changelog.count("- a") == 1
+
+
+def test_changelog_can_be_turned_off(
+    repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
+    config = write_pyproject("0.0.0")
+    config.write_text(config.read_text() + "[tool.bumper]\nchangelog = false\n")
+    repo.git("add", "pyproject.toml")
+    repo.commit("feat: a")
+
+    assert run_cli("release") == (0, "Released v0.1.0", "")
+    assert not (repo.path / "CHANGELOG.md").exists()
+
+
 def test_first_release_only_needs_a_tag(
     repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
 ) -> None:

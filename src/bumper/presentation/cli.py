@@ -12,6 +12,7 @@ from bumper.application.use_cases.release import (
     ReleaseResult,
 )
 from bumper.application.use_cases.tag_release import TagRelease
+from bumper.application.use_cases.write_changelog import WriteChangelog
 from bumper.domain.release.semver_release_policy import SemVerReleasePolicy
 from bumper.infrastructure.config.file_config_store import FileConfigStore
 from bumper.infrastructure.config.pyproject_toml_parser import PyProjectTomlParser
@@ -31,11 +32,12 @@ def main(argv: list[str] | None = None) -> int:
             CheckMessage(GitCliHistory()).execute(args.repo, message)
             return 0
         if args.command == "next":
-            print(determine.execute(args.repo))
+            print(determine.execute(args.repo).version)
             return 0
 
         store, toml = FileConfigStore(), PyProjectTomlParser()
         apply = ApplyVersion(determine, policy, store, toml, store)
+        changelog = WriteChangelog(store, toml, store)
         config = args.repo / "pyproject.toml"
         # Both print only what changed, so that CI can capture it.
         if args.command == "tag":
@@ -44,16 +46,16 @@ def main(argv: list[str] | None = None) -> int:
             print(tag) if tag else print("Nothing to tag", file=sys.stderr)
             return 0
         if args.command == "prepare":
-            prepared = PrepareRelease(apply, UvLockUpdater()).execute(args.repo, config)
+            prepare = PrepareRelease(apply, UvLockUpdater(), changelog)
+            prepared = prepare.execute(args.repo, config)
             if prepared.changed:
                 print(prepared.current)
             else:
                 print("Nothing to release", file=sys.stderr)
             return 0
         if args.command == "release":
-            release = Release(
-                apply, policy, GitCliRepository(), UvLockUpdater(), store, toml
-            )
+            repository, lock = GitCliRepository(), UvLockUpdater()
+            release = Release(apply, policy, repository, lock, store, toml, changelog)
             try:
                 released = release.execute(args.repo, config, args.branch)
             except ReleaseNotReadyError as reason:

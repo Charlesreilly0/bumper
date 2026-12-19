@@ -33,7 +33,15 @@ class PyProjectTomlParser:
             content=content,
             version=version,
             release_branches=self._release_branches(content, path),
+            changelog=self._changelog(content, path),
         )
+
+    @staticmethod
+    def _changelog(content: dict[str, Any], path: Path) -> bool:
+        enabled = content.get("tool", {}).get("bumper", {}).get("changelog", True)
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{path}: [tool.bumper] changelog must be true or false")  # noqa: TRY004
+        return enabled
 
     @staticmethod
     def _release_branches(content: dict[str, Any], path: Path) -> tuple[str, ...]:

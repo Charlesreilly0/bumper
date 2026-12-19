@@ -22,8 +22,10 @@ class GitCliRepository:
         return bool(run_git(repo, "tag", "--list", tag).strip())
 
     def commit_all(self, repo: Path, message: str) -> None:
+        # Includes a new changelog. The tree was clean, so these are all ours.
+        run_git(repo, "add", "--all")
         # Git hands this on to the hooks that the commit runs.
-        run_git(repo, "commit", "--all", "--message", message, env={_RELEASING: "1"})
+        run_git(repo, "commit", "--message", message, env={_RELEASING: "1"})
 
     def discard_changes(self, repo: Path) -> None:
         run_git(repo, "restore", "--staged", "--worktree", "--", ":/")
