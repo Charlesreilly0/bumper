@@ -7,6 +7,10 @@ class GitHistory(Protocol):
         """Return the tags reachable from HEAD."""
         ...
 
+    def is_merging(self, repo: Path) -> bool:
+        """Return True while a merge is waiting to be committed."""
+        ...
+
     def commit_messages(self, repo: Path, since: str | None) -> list[str]:
         """Return full messages after the since tag, or all of them if None.
 

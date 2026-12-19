@@ -9,6 +9,10 @@ class GitCliHistory:
     def tags(self, repo: Path) -> list[str]:
         return run_git(repo, "tag", "--merged", "HEAD").splitlines()
 
+    def is_merging(self, repo: Path) -> bool:
+        merge_head = run_git(repo, "rev-parse", "--git-path", "MERGE_HEAD").strip()
+        return (repo / merge_head).exists()
+
     def commit_messages(self, repo: Path, since: str | None) -> list[str]:
         # A shallow clone would silently give the wrong version.
         if run_git(repo, "rev-parse", "--is-shallow-repository").strip() == "true":
