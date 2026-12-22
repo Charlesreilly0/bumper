@@ -67,3 +67,21 @@ def test_prepare_updates_the_lock_file(
 
     assert run_cli("prepare")[:2] == (0, "0.1.0")
     assert 'version = "0.1.0"' in (repo.path / "uv.lock").read_text()
+
+
+def test_prepare_refuses_a_tag_on_another_commit(
+    repo: GitRepo, run_cli: RunCli, write_pyproject: WritePyproject
+) -> None:
+    config = write_pyproject("0.0.0")
+    commit_config(repo, config, "feat: a")
+    # Not reachable from main, so history still gives 0.1.0.
+    repo.git("switch", "--quiet", "--create", "other")
+    repo.commit("feat: b")
+    repo.git("tag", "v0.1.0")
+    repo.git("switch", "--quiet", "main")
+
+    code, _, err = run_cli("prepare")
+
+    assert code == 1
+    assert "Tag v0.1.0 already exists on another commit" in err
+    assert not (repo.path / "CHANGELOG.md").exists()

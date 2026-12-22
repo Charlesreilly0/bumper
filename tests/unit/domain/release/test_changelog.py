@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from bumper.domain.hosting.github import GitHub
 from bumper.domain.hosting.repository_host import RepositoryHost
+from bumper.domain.hosting.repository_host_factory import repository_host
 from bumper.domain.release.changelog import (
     add_section,
     changelog_section,
@@ -57,7 +57,10 @@ def test_adds_the_newest_version_first(before: str, after: str) -> None:
     ("host", "entry"),
     [
         (None, "- a (#7)"),
-        (GitHub("u"), "- a ([#7](u/pull/7))"),
+        (
+            repository_host("https://github.com/o/r"),
+            "- a ([#7](https://github.com/o/r/pull/7))",
+        ),
     ],
 )
 def test_links_pull_requests(host: RepositoryHost | None, entry: str) -> None:
