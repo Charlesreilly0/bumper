@@ -24,6 +24,12 @@ _PROJECT_VERSION = re.compile(
 )
 
 
+def _settings(content: dict[str, Any]) -> dict[str, Any]:
+    """The [tool.bumper] table."""
+    settings: dict[str, Any] = content.get("tool", {}).get("bumper", {})
+    return settings
+
+
 class PyProjectTomlParser:
     """Parses pyproject.toml text. Implements the ConfigParser port."""
 
@@ -41,15 +47,14 @@ class PyProjectTomlParser:
 
     @staticmethod
     def _changelog(content: dict[str, Any], path: Path) -> bool:
-        enabled = content.get("tool", {}).get("bumper", {}).get("changelog", True)
+        enabled = _settings(content).get("changelog", True)
         if not isinstance(enabled, bool):
             raise ValueError(f"{path}: [tool.bumper] changelog must be true or false")  # noqa: TRY004
         return enabled
 
     @staticmethod
     def _release_branches(content: dict[str, Any], path: Path) -> tuple[str, ...]:
-        settings = content.get("tool", {}).get("bumper", {})
-        branches = settings.get("release-branches", ["main"])
+        branches = _settings(content).get("release-branches", ["main"])
         if not (
             isinstance(branches, list)
             and branches
@@ -72,8 +77,7 @@ class PyProjectTomlParser:
         return None
 
     def ignored_commits(self, raw_cfg: str, path: Path) -> tuple[str, ...]:
-        settings = tomllib.loads(raw_cfg).get("tool", {}).get("bumper", {})
-        hashes = settings.get("ignore-commits", [])
+        hashes = _settings(tomllib.loads(raw_cfg)).get("ignore-commits", [])
         if not (
             isinstance(hashes, list)
             and all(
