@@ -33,8 +33,6 @@ class PyProjectTomlParser:
         if not isinstance(version, str):
             raise ValueError(f"{path} has no [project] version")  # noqa: TRY004
         return PyProjectToml(
-            path=str(path),
-            content=content,
             version=version,
             release_branches=self._release_branches(content, path),
             changelog=self._changelog(content, path),
