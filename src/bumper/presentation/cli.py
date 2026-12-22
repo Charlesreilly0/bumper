@@ -2,6 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from bumper.application.config_reader import ConfigReader
 from bumper.application.use_cases.apply_version import ApplyVersion
 from bumper.application.use_cases.check_message import CheckMessage
 from bumper.application.use_cases.determine_version import DetermineVersion
@@ -27,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _arguments().parse_args(argv)
     policy = SemVerReleasePolicy()
     store, toml = FileConfigStore(), PyProjectTomlParser()
+    reader = ConfigReader(store, toml)
     determine = DetermineVersion(GitCliHistory(), policy, store, toml)
     try:
         if args.command == "check-message":
@@ -37,22 +39,23 @@ def main(argv: list[str] | None = None) -> int:
             print(determine.execute(args.repo).version)
             return 0
 
+        repository = GitCliRepository()
         apply = ApplyVersion(determine, policy, store, toml, store)
-        changelog = WriteChangelog(store, toml, store, GitCliHistory())
+        changelog = WriteChangelog(store, reader, store, GitCliHistory())
         config = args.repo / "pyproject.toml"
         # These print only their result, so that CI can capture it.
         if args.command == "notes":
-            reader = ReadReleaseNotes(store, toml)
-            notes = reader.execute(args.repo, config, args.version)
+            read_notes = ReadReleaseNotes(store, reader)
+            notes = read_notes.execute(args.repo, config, args.version)
             print(notes) if notes else print("No notes", file=sys.stderr)
             return 0
         if args.command == "tag":
-            tagger = TagRelease(policy, GitCliRepository(), store, toml)
+            tagger = TagRelease(policy, repository, reader)
             tag = tagger.execute(args.repo, config)
             print(tag) if tag else print("Nothing to tag", file=sys.stderr)
             return 0
+        prepare = PrepareRelease(apply, policy, repository, UvLockUpdater(), changelog)
         if args.command == "prepare":
-            prepare = PrepareRelease(apply, UvLockUpdater(), changelog)
             prepared = prepare.execute(args.repo, config)
             if prepared.changed:
                 print(prepared.current)
@@ -60,8 +63,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("Nothing to release", file=sys.stderr)
             return 0
         if args.command == "release":
-            repository, lock = GitCliRepository(), UvLockUpdater()
-            release = Release(apply, policy, repository, lock, store, toml, changelog)
+            tagger = TagRelease(policy, repository, reader)
+            release = Release(prepare, tagger, repository, reader)
             try:
                 released = release.execute(args.repo, config, args.branch)
             except ReleaseNotReadyError as reason:

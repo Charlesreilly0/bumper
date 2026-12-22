@@ -1,8 +1,7 @@
 from pathlib import Path
 from typing import Any
 
-from bumper.application.ports.config.config_loader import ConfigLoader
-from bumper.application.ports.config.config_parser import ConfigParser
+from bumper.application.config_reader import ConfigReader
 from bumper.application.ports.release.release_repository import ReleaseRepository
 from bumper.domain.release.release_policy import ReleasePolicy
 from bumper.domain.versioning.version import Version
@@ -15,20 +14,15 @@ class TagRelease[VersionT: Version[Any]]:
         self,
         policy: ReleasePolicy[VersionT],
         repository: ReleaseRepository,
-        loader: ConfigLoader,
-        parser: ConfigParser,
+        config: ConfigReader,
     ) -> None:
         self._policy = policy
         self._repository = repository
-        self._loader = loader
-        self._parser = parser
+        self._config = config
 
     def execute(self, repo: Path, config: Path) -> str | None:
         """Return the new tag, or None if there was nothing to tag."""
-        raw_cfg = self._loader.load(config)
-        version = self._policy.parse_version(
-            self._parser.parse(raw_cfg, config).version
-        )
+        version = self._policy.parse_version(self._config.read(config).version)
         tag = self._policy.tag_for(version)
         if version == self._policy.initial_version:
             return None

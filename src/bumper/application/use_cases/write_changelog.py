@@ -3,8 +3,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from bumper.application.config_reader import ConfigReader
 from bumper.application.ports.config.config_loader import ConfigLoader
-from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.config_writer import ConfigWriter
 from bumper.application.ports.release.git_history import GitHistory
 from bumper.application.use_cases.apply_version import AppliedVersion
@@ -21,13 +21,13 @@ class WriteChangelog:
     def __init__(
         self,
         loader: ConfigLoader,
-        parser: ConfigParser,
+        reader: ConfigReader,
         writer: ConfigWriter,
         history: GitHistory,
         today: Callable[[], date] = date.today,
     ) -> None:
         self._loader = loader
-        self._parser = parser
+        self._reader = reader
         self._writer = writer
         self._history = history
         self._today = today
@@ -35,7 +35,7 @@ class WriteChangelog:
     def execute[VersionT: Version[Any]](
         self, repo: Path, config: Path, release: AppliedVersion[VersionT]
     ) -> None:
-        settings = self._parser.parse(self._loader.load(config), config)
+        settings = self._reader.read(config)
         if not settings.changelog:
             return
         address = settings.repository_url or self._history.remote_url(repo)
