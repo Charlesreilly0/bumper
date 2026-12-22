@@ -280,3 +280,37 @@ def test_release_skips_itself_inside_its_own_commit(
 
     assert run_cli("release") == (0, "Released v0.1.0", "")
     assert "already running" in log.read_text()
+
+
+def test_release_refuses_while_another_is_running(
+    repo: GitRepo,
+    run_cli: RunCli,
+    project: Callable[[str], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project("0.0.0")
+    monkeypatch.setenv("BUMPER_RELEASING", "1")
+
+    code, _, err = run_cli("release")
+
+    assert code == 1
+    assert "already running" in err
+    assert output(repo, "tag") == ""
+
+
+def test_release_refuses_a_tag_on_another_commit(
+    repo: GitRepo, run_cli: RunCli, project: Callable[[str], None]
+) -> None:
+    project("0.0.0")
+    # Not reachable from main, so history still gives 0.1.0.
+    repo.git("switch", "--quiet", "--create", "other")
+    repo.commit("feat: b")
+    repo.git("tag", "v0.1.0")
+    repo.git("switch", "--quiet", "main")
+
+    code, _, err = run_cli("release")
+
+    assert code == 1
+    assert "Tag v0.1.0 already exists on another commit" in err
+    assert output(repo, "status", "--porcelain") == ""
+    assert output(repo, "log", "--format=%s", "-1") == "feat: a"
