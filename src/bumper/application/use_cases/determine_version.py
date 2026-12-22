@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bumper.application.config_reader import CONFIG
 from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.release.git_history import GitHistory
@@ -45,7 +46,7 @@ class DetermineVersion[VersionT: Version[Any]]:
         return ProposedRelease(version, tuple(commits))
 
     def _ignored(self, repo: Path) -> tuple[str, ...]:
-        config = repo / "pyproject.toml"
+        config = repo / CONFIG
         try:
             raw_cfg = self._loader.load(config)
         except FileNotFoundError:

@@ -26,12 +26,12 @@ class PrepareRelease[VersionT: Version[Any]]:
         self._lock = lock
         self._changelog = changelog
 
-    def execute(self, repo: Path, config: Path) -> AppliedVersion[VersionT]:
-        result = self._apply.execute(repo, config)
+    def execute(self, repo: Path) -> AppliedVersion[VersionT]:
+        result = self._apply.execute(repo)
         if result.changed:
             tag = self._policy.tag_for(result.current)
             if self._repository.tag_exists(repo, tag):
                 raise ValueError(f"Tag {tag} already exists on another commit")
             self._lock.update(repo)
-            self._changelog.execute(repo, config, result)
+            self._changelog.execute(repo, result)
         return result

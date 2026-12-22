@@ -14,15 +14,15 @@ class TagRelease[VersionT: Version[Any]]:
         self,
         policy: ReleasePolicy[VersionT],
         repository: ReleaseRepository,
-        config: ConfigReader,
+        reader: ConfigReader,
     ) -> None:
         self._policy = policy
         self._repository = repository
-        self._config = config
+        self._reader = reader
 
-    def execute(self, repo: Path, config: Path) -> str | None:
+    def execute(self, repo: Path) -> str | None:
         """Return the new tag, or None if there was nothing to tag."""
-        version = self._policy.parse_version(self._config.read(config).version)
+        version = self._policy.parse_version(self._reader.read(repo).version)
         tag = self._policy.tag_for(version)
         if version == self._policy.initial_version:
             return None

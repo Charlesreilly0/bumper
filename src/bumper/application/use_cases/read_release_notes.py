@@ -9,16 +9,14 @@ from bumper.domain.release.changelog import release_notes
 class ReadReleaseNotes:
     """Finds what the changelog says about a version."""
 
-    def __init__(self, loader: ConfigLoader, config: ConfigReader) -> None:
+    def __init__(self, loader: ConfigLoader, reader: ConfigReader) -> None:
         self._loader = loader
-        self._config = config
+        self._reader = reader
 
-    def execute(
-        self, repo: Path, config: Path, version: str | None = None
-    ) -> str | None:
+    def execute(self, repo: Path, version: str | None = None) -> str | None:
         """Return the notes for a version, by default the config file's."""
         if version is None:
-            version = self._config.read(config).version
+            version = self._reader.read(repo).version
         try:
             changelog = self._loader.load(repo / CHANGELOG)
         except FileNotFoundError:

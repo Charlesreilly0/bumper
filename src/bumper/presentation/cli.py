@@ -42,21 +42,20 @@ def main(argv: list[str] | None = None) -> int:
         repository = GitCliRepository()
         apply = ApplyVersion(determine, policy, store, toml, store)
         changelog = WriteChangelog(store, reader, store, GitCliHistory())
-        config = args.repo / "pyproject.toml"
         # These print only their result, so that CI can capture it.
         if args.command == "notes":
             read_notes = ReadReleaseNotes(store, reader)
-            notes = read_notes.execute(args.repo, config, args.version)
+            notes = read_notes.execute(args.repo, args.version)
             print(notes) if notes else print("No notes", file=sys.stderr)
             return 0
         if args.command == "tag":
             tagger = TagRelease(policy, repository, reader)
-            tag = tagger.execute(args.repo, config)
+            tag = tagger.execute(args.repo)
             print(tag) if tag else print("Nothing to tag", file=sys.stderr)
             return 0
         prepare = PrepareRelease(apply, policy, repository, UvLockUpdater(), changelog)
         if args.command == "prepare":
-            prepared = prepare.execute(args.repo, config)
+            prepared = prepare.execute(args.repo)
             if prepared.changed:
                 print(prepared.current)
             else:
@@ -66,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
             tagger = TagRelease(policy, repository, reader)
             release = Release(prepare, tagger, repository, reader)
             try:
-                released = release.execute(args.repo, config, args.branch)
+                released = release.execute(args.repo, args.branch)
             except ReleaseNotReadyError as reason:
                 if not args.hook:
                     raise
@@ -74,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             _report_release(released)
             return 0
-        result = apply.execute(args.repo, config)
+        result = apply.execute(args.repo)
     except (OSError, ValueError) as error:
         print(f"bumper: error: {error}", file=sys.stderr)
         return 1

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bumper.application.config_reader import CONFIG
 from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.application.ports.config.config_writer import ConfigWriter
@@ -39,7 +40,8 @@ class ApplyVersion[VersionT: Version[Any]]:
         self._parser = parser
         self._writer = writer
 
-    def execute(self, repo: Path, config: Path) -> AppliedVersion[VersionT]:
+    def execute(self, repo: Path) -> AppliedVersion[VersionT]:
+        config = repo / CONFIG
         raw_cfg = self._loader.load(config)
         current = self._policy.parse_version(
             self._parser.parse(raw_cfg, config).version

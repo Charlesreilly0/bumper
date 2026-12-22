@@ -33,9 +33,9 @@ class WriteChangelog:
         self._today = today
 
     def execute[VersionT: Version[Any]](
-        self, repo: Path, config: Path, release: AppliedVersion[VersionT]
+        self, repo: Path, release: AppliedVersion[VersionT]
     ) -> None:
-        settings = self._reader.read(config)
+        settings = self._reader.read(repo)
         if not settings.changelog:
             return
         address = settings.repository_url or self._history.remote_url(repo)

@@ -28,37 +28,35 @@ class Release[VersionT: Version[Any]]:
         prepare: PrepareRelease[VersionT],
         tagger: TagRelease[VersionT],
         repository: ReleaseRepository,
-        config: ConfigReader,
+        reader: ConfigReader,
     ) -> None:
         self._prepare = prepare
         self._tagger = tagger
         self._repository = repository
-        self._config = config
+        self._reader = reader
 
     def execute(
-        self, repo: Path, config: Path, branches: Sequence[str] | None = None
+        self, repo: Path, branches: Sequence[str] | None = None
     ) -> ReleaseResult:
         """Release, from the configured branches unless branches are given."""
-        self._check_ready(repo, config, branches)
+        self._check_ready(repo, branches)
         try:
-            prepared = self._prepare.execute(repo, config)
+            prepared = self._prepare.execute(repo)
             if prepared.changed:
                 self._repository.commit_all(repo, f"chore(release): {prepared.current}")
         except (OSError, ValueError):
             # The tree was clean before, so this only removes our own edits.
             self._repository.discard_changes(repo)
             raise
-        tag = self._tagger.execute(repo, config)
+        tag = self._tagger.execute(repo)
         return ReleaseResult(tag, committed=prepared.changed)
 
-    def _check_ready(
-        self, repo: Path, config: Path, branches: Sequence[str] | None
-    ) -> None:
+    def _check_ready(self, repo: Path, branches: Sequence[str] | None) -> None:
         if self._repository.is_releasing():
             raise ReleaseNotReadyError("A release is already running")
 
         if not branches:
-            branches = self._config.read(config).release_branches
+            branches = self._reader.read(repo).release_branches
         current = self._repository.current_branch(repo)
         if current not in branches:
             raise ReleaseNotReadyError(

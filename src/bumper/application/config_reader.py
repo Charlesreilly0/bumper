@@ -4,6 +4,8 @@ from bumper.application.ports.config.config_loader import ConfigLoader
 from bumper.application.ports.config.config_parser import ConfigParser
 from bumper.domain.config.pyproject_toml import PyProjectToml
 
+CONFIG = "pyproject.toml"
+
 
 class ConfigReader:
     """Reads the settings from a config file."""
@@ -12,5 +14,6 @@ class ConfigReader:
         self._loader = loader
         self._parser = parser
 
-    def read(self, config: Path) -> PyProjectToml:
+    def read(self, repo: Path) -> PyProjectToml:
+        config = repo / CONFIG
         return self._parser.parse(self._loader.load(config), config)
